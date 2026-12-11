@@ -27,6 +27,15 @@ class DefaultFirebaseOptions {
       throw UnsupportedError('Firebase belum diisi. Buka lib/firebase_options.dart.');
     }
     if (kIsWeb) return _web;
-    throw UnsupportedError('Untuk Android/iOS jalankan "flutterfire configure".');
+      return web;
   }
+
+  static const FirebaseOptions web = FirebaseOptions(
+    apiKey: 'AIzaSyDWuCBqwddPMSpqIpF4O9zk9igTL6JiVlQ',
+    appId: '1:1088998495295:web:6d422f85cfed72b42f548a',
+    messagingSenderId: '1088998495295',
+    projectId: 'fiinly',
+    authDomain: 'fiinly.firebaseapp.com',
+    storageBucket: 'fiinly.firebasestorage.app',
+  );
 }
