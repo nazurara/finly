@@ -224,7 +224,7 @@ class _ArtBasket extends StatelessWidget {
 class _ArtFish extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Stack(children: [
-        Positioned(left: 14, top: 8, child: FishImg(jenisById('halfmoon'), width: 116)),
+        Positioned(left: 14, top: 8, child: FishImg(jenisById('halfmoon'), width: 116, hidup: true)),
         Positioned(
           left: 118,
           top: 38,
@@ -258,7 +258,7 @@ class _ArtContest extends StatelessWidget {
             width: 180,
             child: ClipPath(clipper: _Cone(), child: const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x80FFDC96), Color(0x00FFDC96)])))),
           ),
-          Positioned(right: 60, top: 6, child: FishImg(jenisById('cttricolor'), width: 110)),
+          Positioned(right: 60, top: 6, child: FishImg(jenisById('cttricolor'), width: 110, hidup: true)),
           const Positioned(right: 14, top: 44, child: Ico('trophy', size: 34, color: C.gold, stroke: 1.8)),
         ]),
       );

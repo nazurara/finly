@@ -177,7 +177,7 @@ class _AjakanGratis extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(gradient: paperGradient, borderRadius: BorderRadius.circular(20), boxShadow: const [BoxShadow(color: Color(0x59000000), blurRadius: 34, offset: Offset(0, 14))]),
           child: Row(children: [
-            SizedBox(width: 66, height: 54, child: FishImg(jenisById('dumbo'), width: 66)),
+            SizedBox(width: 66, height: 54, child: FishImg(jenisById('dumbo'), width: 66, hidup: true)),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -217,7 +217,7 @@ class _KartuRawat extends StatelessWidget {
         decoration: BoxDecoration(gradient: paperGradient, borderRadius: BorderRadius.circular(20), boxShadow: const [BoxShadow(color: Color(0x59000000), blurRadius: 34, offset: Offset(0, 14))]),
         child: Column(children: [
           Row(children: [
-            SizedBox(width: 70, height: 56, child: FishImg(j, width: 70)),
+            SizedBox(width: 70, height: 56, child: FishImg(j, width: 70, hidup: true)),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import 'data.dart';
@@ -173,33 +174,137 @@ class _EmberPainter extends CustomPainter {
 
 // ---------------------------------------------------------------- kontrol umum
 
+/// Bungkus untuk semua yang bisa diketuk:
+/// kursor tangan, sedikit membesar saat disorot, mengecil/memantul saat ditekan.
+/// Pakai [builder] kalau tampilan ikut berubah saat disorot.
 class Pressable extends StatefulWidget {
-  final Widget child;
+  final Widget? child;
+  final Widget Function(BuildContext context, bool hover)? builder;
   final VoidCallback? onTap;
   final double scale;
-  const Pressable({super.key, required this.child, this.onTap, this.scale = .95});
+  final double hover;
+  const Pressable({super.key, this.child, this.builder, this.onTap, this.scale = .95, this.hover = 1.03}) : assert(child != null || builder != null);
   @override
   State<Pressable> createState() => _PressableState();
 }
 
 class _PressableState extends State<Pressable> {
-  bool _down = false;
+  bool _down = false, _hover = false;
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapDown: widget.onTap == null ? null : (_) => setState(() => _down = true),
-      onTapCancel: () => setState(() => _down = false),
-      onTapUp: (_) => setState(() => _down = false),
-      onTap: widget.onTap,
-      child: AnimatedScale(
-        scale: _down ? widget.scale : 1,
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOutBack,
-        child: widget.child,
+    final aktif = widget.onTap != null;
+    final isi = widget.builder != null ? widget.builder!(context, _hover && aktif) : widget.child!;
+    return MouseRegion(
+      cursor: aktif ? SystemMouseCursors.click : MouseCursor.defer,
+      onEnter: (_) {
+        if (aktif) setState(() => _hover = true);
+      },
+      onExit: (_) => setState(() {
+        _hover = false;
+        _down = false;
+      }),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: aktif ? (_) => setState(() => _down = true) : null,
+        onTapCancel: () => setState(() => _down = false),
+        onTapUp: (_) => setState(() => _down = false),
+        onTap: aktif
+            ? () {
+                if (app.suara) HapticFeedback.selectionClick();
+                widget.onTap!();
+              }
+            : null,
+        child: AnimatedScale(
+          scale: _down ? widget.scale : (_hover && aktif ? widget.hover : 1),
+          duration: Duration(milliseconds: _down ? 120 : 260),
+          curve: _down ? Curves.easeOut : Curves.easeOutBack,
+          child: isi,
+        ),
       ),
     );
   }
+}
+
+/// Mengambang pelan naik-turun (dipakai untuk ikan supaya terlihat hidup).
+class Mengambang extends StatefulWidget {
+  final Widget child;
+  final double jarak;
+  final int ms;
+  final double delay;
+  const Mengambang({super.key, required this.child, this.jarak = 5, this.ms = 2600, this.delay = 0});
+  @override
+  State<Mengambang> createState() => _MengambangState();
+}
+
+class _MengambangState extends State<Mengambang> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: Duration(milliseconds: widget.ms))..repeat();
+  @override
+  void initState() {
+    super.initState();
+    _c.value = widget.delay.abs() % 1;
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _c,
+        builder: (_, child) {
+          final t = _c.value * 2 * pi;
+          return Transform.translate(
+            offset: Offset(sin(t * 2) * widget.jarak * .35, sin(t) * widget.jarak),
+            child: Transform.rotate(angle: cos(t) * .035, child: child),
+          );
+        },
+        child: widget.child,
+      );
+}
+
+/// Kilau emas yang menyapu tombol sesekali.
+class _Kilau extends StatefulWidget {
+  final double radius;
+  const _Kilau({required this.radius});
+  @override
+  State<_Kilau> createState() => _KilauState();
+}
+
+class _KilauState extends State<_Kilau> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 4200))..repeat();
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(widget.radius),
+          child: AnimatedBuilder(
+            animation: _c,
+            builder: (_, __) {
+              final v = (_c.value / .32).clamp(0.0, 1.0);
+              if (v <= 0 || v >= 1) return const SizedBox.expand();
+              final x = -1.6 + v * 3.2;
+              return DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment(x - .5, -1),
+                    end: Alignment(x + .5, 1),
+                    colors: const [Color(0x00FFFFFF), Color(0x8CFFFFFF), Color(0x00FFFFFF)],
+                    stops: const [.3, .5, .7],
+                  ),
+                ),
+                child: const SizedBox.expand(),
+              );
+            },
+          ),
+        ),
+      );
 }
 
 class Panel extends StatelessWidget {
@@ -232,19 +337,28 @@ class GoldButton extends StatelessWidget {
     final off = onTap == null;
     return Pressable(
       onTap: onTap,
-      child: Opacity(
+      hover: 1.03,
+      builder: (_, h) => Opacity(
         opacity: off ? .5 : 1,
-        child: Container(
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 240),
           height: height,
           decoration: BoxDecoration(
             gradient: goldGradient,
             borderRadius: BorderRadius.circular(16),
-            boxShadow: [BoxShadow(color: alpha(C.goldDeep, .35), blurRadius: 22, offset: const Offset(0, 8))],
+            boxShadow: [BoxShadow(color: alpha(h ? const Color(0xFFFFB347) : C.goldDeep, h ? .55 : .35), blurRadius: h ? 30 : 22, offset: Offset(0, h ? 10 : 8))],
           ),
-          alignment: Alignment.center,
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            if (icon != null) ...[Ico(icon!, size: 18, color: C.ink, stroke: 2.2), const SizedBox(width: 8)],
-            Text(label, style: body(16, w: FontWeight.w800, color: C.ink)),
+          child: Stack(children: [
+            if (!off) const Positioned.fill(child: _Kilau(radius: 16)),
+            Center(
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                if (icon != null) ...[
+                  AnimatedRotation(turns: h ? -.04 : 0, duration: const Duration(milliseconds: 300), curve: Curves.easeOutBack, child: Ico(icon!, size: 18, color: C.ink, stroke: 2.2)),
+                  const SizedBox(width: 8),
+                ],
+                Text(label, style: body(16, w: FontWeight.w800, color: C.ink)),
+              ]),
+            ),
           ]),
         ),
       ),
@@ -260,12 +374,14 @@ class LineButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Pressable(
         onTap: onTap,
-        child: Container(
+        builder: (_, h) => AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
           height: 54,
           decoration: BoxDecoration(
-            color: const Color(0xCC1A0304),
+            color: h ? const Color(0xE6341008) : const Color(0xCC1A0304),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: alpha(C.gold, .55), width: 1.5),
+            border: Border.all(color: alpha(C.gold, h ? .95 : .55), width: 1.5),
+            boxShadow: h ? [BoxShadow(color: alpha(C.gold, .25), blurRadius: 18)] : const [],
           ),
           alignment: Alignment.center,
           child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -305,14 +421,16 @@ class Pill extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Pressable(
         onTap: onTap,
-        child: Container(
+        hover: 1.06,
+        builder: (_, h) => AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
           height: 36,
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
             gradient: on ? goldGradient : null,
-            color: on ? null : const Color(0x3D000000),
+            color: on ? null : (h ? const Color(0x66000000) : const Color(0x3D000000)),
             borderRadius: BorderRadius.circular(999),
-            border: on ? null : Border.all(color: alpha(C.gold, .28)),
+            border: on ? null : Border.all(color: alpha(C.gold, h ? .7 : .28)),
           ),
           child: Center(widthFactor: 1, child: Text(text, style: body(13.5, w: on ? FontWeight.w800 : FontWeight.w600, color: on ? C.ink : C.cream))),
         ),
@@ -373,20 +491,29 @@ class ListRow extends StatelessWidget {
   Widget build(BuildContext context) => Pressable(
         onTap: onTap,
         scale: .98,
-        child: Opacity(
+        hover: 1,
+        builder: (_, h) => Opacity(
           opacity: dim ? .78 : 1,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+            decoration: BoxDecoration(color: h ? alpha(C.gold, .09) : const Color(0x00000000), borderRadius: BorderRadius.circular(14)),
             child: Row(children: [
-              IconBox(icon, tone: tone),
+              AnimatedScale(
+                scale: h ? 1.12 : 1,
+                duration: const Duration(milliseconds: 320),
+                curve: Curves.easeOutBack,
+                child: AnimatedRotation(turns: h ? -.025 : 0, duration: const Duration(milliseconds: 320), curve: Curves.easeOutBack, child: IconBox(icon, tone: tone)),
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(title, style: body(14.5, w: FontWeight.w700, color: C.white)),
+                  Text(title, style: body(14.5, w: FontWeight.w700, color: h ? C.goldLight : C.white)),
                   if (sub != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(sub!, style: body(12.5, color: C.mute))),
                 ]),
               ),
-              if (trailing != null) trailing!,
+              if (trailing != null) AnimatedSlide(offset: Offset(h && trailing is Chevron ? .3 : 0, 0), duration: const Duration(milliseconds: 220), child: trailing!),
             ]),
           ),
         ),
@@ -403,7 +530,7 @@ class RowGroup extends StatelessWidget {
       if (k > 0) kids.add(Container(height: 1, margin: const EdgeInsets.symmetric(horizontal: 12), color: alpha(C.gold, .12)));
       kids.add(rows[k]);
     }
-    return Panel(padding: const EdgeInsets.symmetric(vertical: 2), child: Column(children: kids));
+    return FadeSlideIn(child: Panel(padding: const EdgeInsets.symmetric(vertical: 2), child: Column(children: kids)));
   }
 }
 
@@ -432,7 +559,8 @@ class Toggle extends StatelessWidget {
   const Toggle(this.on, {super.key});
   @override
   Widget build(BuildContext context) => AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOutBack,
         width: 46,
         height: 28,
         padding: const EdgeInsets.all(3),
@@ -535,16 +663,19 @@ class RoundIconButton extends StatelessWidget {
         label: label,
         child: Pressable(
           onTap: onTap,
-          child: Container(
+          hover: 1.12,
+          builder: (_, h) => AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
             width: size,
             height: size,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: const Color(0x8C1E0406),
-              border: Border.all(color: alpha(C.gold, .5), width: 1.5),
+              color: h ? const Color(0xCC3A0C0A) : const Color(0x8C1E0406),
+              border: Border.all(color: alpha(C.gold, h ? .95 : .5), width: 1.5),
+              boxShadow: h ? [BoxShadow(color: alpha(C.gold, .35), blurRadius: 16)] : const [],
             ),
             alignment: Alignment.center,
-            child: Ico(icon, size: 20, color: C.goldLight, stroke: 2.2),
+            child: AnimatedRotation(turns: h ? .06 : 0, duration: const Duration(milliseconds: 300), curve: Curves.easeOutBack, child: Ico(icon, size: 20, color: C.goldLight, stroke: 2.2)),
           ),
         ),
       );
@@ -650,7 +781,7 @@ class _NavItem extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
-                Ico(icon, size: on ? 25 : 22, color: on ? C.goldLight : C.navOff),
+                AnimatedScale(scale: on ? 1.14 : 1, duration: const Duration(milliseconds: 600), curve: Curves.elasticOut, child: Ico(icon, size: 22, color: on ? C.goldLight : C.navOff)),
                 const SizedBox(height: 3),
                 Text(label, style: body(12, w: on ? FontWeight.w800 : FontWeight.w600, color: on ? C.goldLight : C.navOff)),
               ]),
@@ -708,18 +839,20 @@ class _RailItem extends StatelessWidget {
         label: label,
         child: Pressable(
           onTap: onTap,
-          scale: 1.08,
-          child: Stack(clipBehavior: Clip.none, children: [
+          scale: .94,
+          hover: 1.06,
+          builder: (_, h) => Stack(clipBehavior: Clip.none, children: [
             AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
+              duration: const Duration(milliseconds: 240),
               height: 74,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(18),
                 gradient: on ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x59FFCE78), Color(0x14FFB45A)]) : null,
-                border: on ? Border.all(color: alpha(C.gold, .45)) : null,
+                color: !on && h ? alpha(C.gold, .08) : null,
+                border: on ? Border.all(color: alpha(C.gold, .45)) : (h ? Border.all(color: alpha(C.gold, .2)) : null),
               ),
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Ico(icon, size: on ? 25 : 22, color: on ? C.goldLight : C.navOff),
+                AnimatedScale(scale: on ? 1.14 : (h ? 1.08 : 1), duration: const Duration(milliseconds: 600), curve: Curves.elasticOut, child: Ico(icon, size: 22, color: on || h ? C.goldLight : C.navOff)),
                 const SizedBox(height: 4),
                 Text(label, style: body(12.5, w: on ? FontWeight.w800 : FontWeight.w600, color: on ? C.goldLight : C.navOff)),
               ]),
@@ -776,13 +909,17 @@ class FishImg extends StatelessWidget {
   final double? width, height;
   final bool faceLeft;
   final ColorFilter? filter;
-  const FishImg(this.jenis, {super.key, this.width, this.height, this.faceLeft = false, this.filter});
+  /// Ikan mengambang pelan naik-turun.
+  final bool hidup;
+  const FishImg(this.jenis, {super.key, this.width, this.height, this.faceLeft = false, this.filter, this.hidup = false});
   @override
   Widget build(BuildContext context) {
     Widget img = Image.asset(jenis.img, width: width, height: height, fit: BoxFit.contain, filterQuality: FilterQuality.medium);
     if (filter != null) img = ColorFiltered(colorFilter: filter!, child: img);
     final flip = jenis.kiri != faceLeft;
-    return flip ? Transform(alignment: Alignment.center, transform: Matrix4.diagonal3Values(-1, 1, 1), child: img) : img;
+    if (flip) img = Transform(alignment: Alignment.center, transform: Matrix4.diagonal3Values(-1, 1, 1), child: img);
+    if (!hidup) return img;
+    return Mengambang(delay: (jenis.id.hashCode % 100) / 100, ms: 2400 + jenis.id.length * 90, child: img);
   }
 }
 
@@ -843,12 +980,10 @@ class _LanternState extends State<Lantern> with SingleTickerProviderStateMixin {
     final s = widget.size;
     return AnimatedBuilder(
       animation: _c,
-      builder: (_, child) => Transform.rotate(
+      builder: (_, __) => Transform.rotate(
         alignment: Alignment.topCenter,
         angle: (Curves.easeInOut.transform(_c.value) - .5) * .17,
-        child: child,
-      ),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
         Container(width: 1.5, height: widget.rope, color: alpha(C.gold, .55)),
         Container(width: s * .5, height: 4, decoration: BoxDecoration(color: const Color(0xFF3A0A0A), borderRadius: BorderRadius.circular(2))),
         Container(
@@ -857,12 +992,13 @@ class _LanternState extends State<Lantern> with SingleTickerProviderStateMixin {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(s),
             gradient: RadialGradient(center: const Alignment(0, -.2), colors: [const Color(0xFFFFF1BF), widget.color], stops: const [0, .72]),
-            boxShadow: [BoxShadow(color: alpha(const Color(0xFFFFA032), .5), blurRadius: 24, spreadRadius: 6)],
+            boxShadow: [BoxShadow(color: alpha(const Color(0xFFFFA032), .38 + .22 * sin(_c.value * pi * 6)), blurRadius: 20 + 10 * sin(_c.value * pi * 4).abs(), spreadRadius: 6)],
           ),
         ),
         Container(width: s * .5, height: 4, decoration: BoxDecoration(color: const Color(0xFF3A0A0A), borderRadius: BorderRadius.circular(2))),
         Container(width: 2, height: 10, color: C.red),
       ]),
+      ),
     );
   }
 }
@@ -1003,6 +1139,12 @@ class _HangingBagState extends State<HangingBag> with TickerProviderStateMixin {
   late final AnimationController _swing = AnimationController(vsync: this, duration: const Duration(milliseconds: 3600))..repeat(reverse: true);
   late final AnimationController _water = AnimationController(vsync: this, duration: const Duration(seconds: 5))..repeat();
   late final AnimationController _fish = AnimationController(vsync: this, duration: const Duration(milliseconds: 3200))..repeat(reverse: true);
+  late final AnimationController _poke = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400));
+  bool _hover = false;
+
+  void _goyang() {
+    _poke.forward(from: 0);
+  }
 
   @override
   void initState() {
@@ -1016,6 +1158,7 @@ class _HangingBagState extends State<HangingBag> with TickerProviderStateMixin {
     _swing.dispose();
     _water.dispose();
     _fish.dispose();
+    _poke.dispose();
     super.dispose();
   }
 
@@ -1048,11 +1191,31 @@ class _HangingBagState extends State<HangingBag> with TickerProviderStateMixin {
     return Semantics(
       button: widget.onTap != null,
       label: widget.label,
-      child: GestureDetector(
-        onTap: widget.onTap,
+      child: MouseRegion(
+        cursor: widget.onTap != null ? SystemMouseCursors.click : MouseCursor.defer,
+        onEnter: (_) {
+          setState(() => _hover = true);
+          _goyang();
+        },
+        onExit: (_) => setState(() => _hover = false),
+        child: GestureDetector(
+        onTap: () {
+          _goyang();
+          widget.onTap?.call();
+        },
         child: AnimatedBuilder(
-          animation: _swing,
-          builder: (_, child) => Transform.rotate(alignment: Alignment.topCenter, angle: (Curves.easeInOut.transform(_swing.value) - .5) * .14, child: child),
+          animation: Listenable.merge([_swing, _poke]),
+          builder: (_, child) {
+            // Ayunan pelan terus-menerus + goyangan teredam saat disentuh.
+            final p = _poke.value;
+            final goyang = p == 0 || p == 1 ? 0.0 : sin(p * pi * 5) * (1 - p) * .22;
+            return Transform.rotate(alignment: Alignment.topCenter, angle: (Curves.easeInOut.transform(_swing.value) - .5) * .24 + goyang, child: child);
+          },
+          child: AnimatedScale(
+          scale: _hover ? 1.06 : 1,
+          alignment: Alignment.topCenter,
+          duration: const Duration(milliseconds: 320),
+          curve: Curves.easeOutBack,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Container(
               width: 9,
@@ -1074,6 +1237,8 @@ class _HangingBagState extends State<HangingBag> with TickerProviderStateMixin {
             ],
             if (widget.label != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(widget.label!, style: body(13, w: FontWeight.w700, color: C.cream))),
           ]),
+          ),
+        ),
         ),
       ),
     );

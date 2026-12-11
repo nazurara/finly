@@ -135,7 +135,15 @@ class FishCard extends StatelessWidget {
       label: '${j.nama}, sifat ${j.sifat}, rawat ${j.rawat.toLowerCase()}',
       child: Pressable(
         onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailScreen(j))),
-        child: Panel(
+        hover: 1.04,
+        builder: (_, h) => AnimatedContainer(
+          duration: const Duration(milliseconds: 240),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: h ? [BoxShadow(color: alpha(C.gold, .35), blurRadius: 24, offset: const Offset(0, 8))] : const [],
+          ),
+          child: Panel(
+          border: h ? alpha(C.gold, .8) : null,
           padding: EdgeInsets.zero,
           child: ClipRRect(
             borderRadius: BorderRadius.circular(17),
@@ -144,7 +152,7 @@ class FishCard extends StatelessWidget {
                 height: photoH,
                 child: WarmStage(
                   child: Stack(fit: StackFit.expand, children: [
-                    Padding(padding: const EdgeInsets.fromLTRB(8, 10, 8, 14), child: FishImg(j)),
+                    Padding(padding: const EdgeInsets.fromLTRB(8, 10, 8, 14), child: AnimatedScale(scale: h ? 1.1 : 1, duration: const Duration(milliseconds: 380), curve: Curves.easeOutBack, child: FishImg(j, hidup: true))),
                     Positioned(left: 8, top: 8, child: Tag(j.sifat)),
                     Positioned(
                       right: 8,
@@ -175,6 +183,7 @@ class FishCard extends StatelessWidget {
               ),
             ]),
           ),
+        ),
         ),
       ),
     );
