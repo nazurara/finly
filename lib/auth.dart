@@ -57,9 +57,9 @@ class Auth {
   }
 
   static String get namaTampil {
-    if (!siap) return app.nama;
+    if (!siap) return app.namaTampil;
     final u = FirebaseAuth.instance.currentUser;
-    return (u?.displayName?.trim().isNotEmpty ?? false) ? u!.displayName! : app.nama;
+    return (u?.displayName?.trim().isNotEmpty ?? false) ? u!.displayName! : app.namaTampil;
   }
 
   static Future<String?> masukEmail(String email, String sandi) async {

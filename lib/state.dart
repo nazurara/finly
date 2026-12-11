@@ -120,8 +120,8 @@ class AppState extends ChangeNotifier {
   String uid = '';
 
   // ---- data ----
-  String nama = 'Nara';
-  int koin = 240, xp = 60, energi = 5, energiT = 0, nid = 1;
+  String nama = '';
+  int koin = 240, xp = 0, energi = 5, energiT = 0, nid = 1;
   List<Ikan> ikan = [];
   int rak = 0;
   Set<String> alat = {}, dekor = {};
@@ -154,6 +154,13 @@ class AppState extends ChangeNotifier {
   bool get tamu => akunJenis == 'tamu';
   bool get sudahPilihAkun => akunJenis.isNotEmpty;
 
+  /// Nama yang tampil: nama pilihan pemain, atau bagian depan email, atau "Tamu".
+  String get namaTampil {
+    if (nama.trim().isNotEmpty) return nama.trim();
+    if (masuk && akunEmail.contains('@')) return akunEmail.split('@').first;
+    return 'Tamu';
+  }
+
   // ---------------- simpan & muat ----------------
   Map<String, dynamic> toJson() => {
         'v': 2,
@@ -171,9 +178,10 @@ class AppState extends ChangeNotifier {
 
   void fromJson(Map<String, dynamic> j) {
     List<String> ls(dynamic v) => (v as List? ?? []).map((e) => e.toString()).toList();
-    nama = (j['nama'] ?? 'Nara') as String;
+    nama = (j['nama'] ?? '') as String;
+    if (nama == 'Nara') nama = ''; // nama contoh dari versi lama
     koin = (j['koin'] as num? ?? 240).toInt();
-    xp = (j['xp'] as num? ?? 60).toInt();
+    xp = (j['xp'] as num? ?? 0).toInt();
     energi = (j['energi'] as num? ?? 5).toInt();
     energiT = (j['energiT'] as num? ?? 0).toInt();
     nid = (j['nid'] as num? ?? 1).toInt();

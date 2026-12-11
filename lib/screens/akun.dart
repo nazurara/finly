@@ -107,6 +107,8 @@ class AkunScreen extends StatelessWidget {
             style: body(18, w: FontWeight.w700, color: C.white),
             decoration: InputDecoration(
               filled: true,
+              hintText: 'Tulis namamu',
+              hintStyle: body(16, color: C.mute),
               fillColor: const Color(0x59000000),
               counterStyle: body(12, color: C.mute),
               enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: alpha(C.gold, .5))),
@@ -115,7 +117,7 @@ class AkunScreen extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           GoldButton('Simpan', onTap: () {
-            app.nama = c.text.trim().isEmpty ? 'Nara' : c.text.trim();
+            app.nama = c.text.trim();
             app.save();
             Navigator.pop(ctx);
           }),
@@ -206,7 +208,7 @@ class AkunScreen extends StatelessWidget {
                       height: 62,
                       decoration: BoxDecoration(shape: BoxShape.circle, gradient: const RadialGradient(center: Alignment(0, -.3), colors: [Color(0xFFFF8A5A), C.red], stops: [0, .7]), border: Border.all(color: C.gold, width: 2)),
                       alignment: Alignment.center,
-                      child: Text(app.nama.isEmpty ? 'N' : app.nama[0].toUpperCase(), style: display(28, shadow: false)),
+                      child: Text(app.namaTampil[0].toUpperCase(), style: display(28, shadow: false)),
                     ),
                     Positioned(
                       right: -4,
@@ -217,7 +219,7 @@ class AkunScreen extends StatelessWidget {
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(app.nama, style: display(22, shadow: false)),
+                      Text(app.namaTampil, style: display(22, shadow: false)),
                       const SizedBox(height: 3),
                       Text('Level $lv · $judul', style: body(13, w: FontWeight.w700, color: C.gold)),
                       Text(app.masuk ? (app.akunEmail.isEmpty ? 'Akun ${app.akunJenis}' : app.akunEmail) : 'Mode tamu', style: body(12, color: C.mute)),

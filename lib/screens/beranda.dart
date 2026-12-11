@@ -33,7 +33,7 @@ class BerandaScreen extends StatelessWidget {
         ];
         final salam = FadeSlideIn(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${_salam()}, ${app.nama}', style: body(14.5, w: FontWeight.w700, color: C.gold)),
+            Text('${_salam()}, ${app.namaTampil}', style: body(14.5, w: FontWeight.w700, color: C.gold)),
             const SizedBox(height: 6),
             Text(f == null ? 'Pilih teman,\nrawat bersama.' : '${f.nama}\nmenunggumu.', style: display(wide ? 56 : 42, shadow: false).copyWith(height: .98)),
           ]),
