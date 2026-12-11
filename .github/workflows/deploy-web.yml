@@ -25,6 +25,9 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter build web --release --base-href /finly/
+      # Alamat yang salah atau dibuka ulang (misalnya /finly/apa-saja)
+      # tetap membuka Finly, bukan halaman 404 GitHub.
+      - run: cp build/web/index.html build/web/404.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build/web
