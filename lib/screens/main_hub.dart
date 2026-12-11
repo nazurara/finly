@@ -8,6 +8,7 @@ import '../nav.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'login.dart';
 
 class MainHubScreen extends StatelessWidget {
   const MainHubScreen({super.key});
@@ -20,6 +21,20 @@ class MainHubScreen extends StatelessWidget {
           ok: app.ikan.isEmpty ? 'Pilih cupang' : 'Ke akuarium');
       if (ok == true && context.mounted) goTab(context, 1);
       return;
+    }
+    if (!app.masuk) {
+      final pilih = await confirmDialog(
+        context,
+        title: 'Main sebagai tamu?',
+        message: 'Kalau kamu lanjut, koin dan skor dari permainan ini tidak akan tersimpan. Masuk dulu supaya hasilnya masuk ke akunmu.',
+        ok: 'Masuk atau daftar',
+        batal: 'Tetap main',
+      );
+      if (!context.mounted || pilih == null) return;
+      if (pilih) {
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginScreen(dariGerbang: true)));
+        return;
+      }
     }
     if (!app.pakaiEnergi()) {
       if (context.mounted) {

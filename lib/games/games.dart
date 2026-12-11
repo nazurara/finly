@@ -91,7 +91,15 @@ class _GameScreenState extends State<GameScreen> {
             const SizedBox(height: 4),
             Text(ket, style: body(14, color: C.mute)),
             const SizedBox(height: 12),
-            if (koin > 0)
+            if (!app.masuk) ...[
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(color: const Color(0x40000000), borderRadius: BorderRadius.circular(999)),
+                child: Text(koin > 0 ? '+$koin koin · tidak tersimpan' : 'Skor tidak tersimpan', style: body(14, w: FontWeight.w700, color: C.mute)),
+              ),
+              const SizedBox(height: 6),
+              Text('Masuk supaya koin dan skormu tersimpan.', style: body(13, color: C.mute)),
+            ] else if (koin > 0)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 decoration: BoxDecoration(color: alpha(C.gold, .16), borderRadius: BorderRadius.circular(999)),
@@ -105,8 +113,10 @@ class _GameScreenState extends State<GameScreen> {
               const SizedBox(width: 10),
               Expanded(child: GoldButton('Main lagi', height: 54, onTap: () => Navigator.pop(ctx, true))),
             ]),
-            const SizedBox(height: 8),
-            Text('Energi tersisa ${app.energi}/5', style: body(12, color: C.mute)),
+            if (app.masuk) ...[
+              const SizedBox(height: 8),
+              Text('Energi tersisa ${app.energi}/5', style: body(12, color: C.mute)),
+            ],
           ]),
         ),
         ),
@@ -146,7 +156,7 @@ class _GameScreenState extends State<GameScreen> {
     return SizedBox.expand(
       child: Scaffold(
         backgroundColor: const Color(0xFF203020),
-        body: Stack(children: [
+        body: Stack(fit: StackFit.expand, children: [
           Positioned.fill(child: Image.asset('assets/img/tankbg.jpg', fit: BoxFit.cover)),
           const Positioned.fill(
             child: DecoratedBox(
@@ -156,7 +166,11 @@ class _GameScreenState extends State<GameScreen> {
             ),
           ),
           Positioned.fill(child: game),
-          SafeArea(
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            child: SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(18, 10, 18, 0),
               child: Row(children: [
@@ -182,6 +196,7 @@ class _GameScreenState extends State<GameScreen> {
                 ),
               ]),
             ),
+          ),
           ),
           Positioned(
             left: 18,

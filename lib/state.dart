@@ -121,7 +121,10 @@ class AppState extends ChangeNotifier {
 
   // ---- data ----
   String nama = '';
-  int koin = 240, xp = 0, energi = 5, energiT = 0, nid = 1;
+  // Profil: foto (id jenis cupang, kosong = inisial), warna latar, dan motto.
+  String avatar = '', motto = '';
+  int avaWarna = 0;
+  int koin = 0, xp = 0, energi = 5, energiT = 0, nid = 1;
   List<Ikan> ikan = [];
   int rak = 0;
   Set<String> alat = {}, dekor = {};
@@ -138,7 +141,9 @@ class AppState extends ChangeNotifier {
   bool loginKlaim = false;
   String rawatTgl = '';
   int rawatN = 0;
-  bool suara = true, demo = true, pengingat = true;
+  bool suara = true, pengingat = true;
+  // Simulasi memakai waktu nyata (1 jam = 1 jam).
+  final bool demo = false;
   String jamIngat = '19.00';
   Map<String, int> best = {};
   int last = 0;
@@ -172,7 +177,8 @@ class AppState extends ChangeNotifier {
         'misi': {'tgl': misiTgl, 'makan': mMakan, 'ganti': mGanti, 'main': mMain, 'menang': mMenang, 'klaim': mKlaim.toList()},
         'login': {'tgl': loginTgl, 'streak': streak, 'klaim': loginKlaim},
         'rawat': {'tgl': rawatTgl, 'n': rawatN},
-        'opsi': {'suara': suara, 'demo': demo, 'pengingat': pengingat, 'jamIngat': jamIngat},
+        'opsi': {'suara': suara, 'pengingat': pengingat, 'jamIngat': jamIngat},
+        'profil': {'avatar': avatar, 'warna': avaWarna, 'motto': motto},
         'best': best, 'last': last, 'acc': acc,
       };
 
@@ -180,7 +186,7 @@ class AppState extends ChangeNotifier {
     List<String> ls(dynamic v) => (v as List? ?? []).map((e) => e.toString()).toList();
     nama = (j['nama'] ?? '') as String;
     if (nama == 'Nara') nama = ''; // nama contoh dari versi lama
-    koin = (j['koin'] as num? ?? 240).toInt();
+    koin = (j['koin'] as num? ?? 0).toInt();
     xp = (j['xp'] as num? ?? 0).toInt();
     energi = (j['energi'] as num? ?? 5).toInt();
     energiT = (j['energiT'] as num? ?? 0).toInt();
@@ -222,9 +228,12 @@ class AppState extends ChangeNotifier {
     rawatN = (r['n'] as num? ?? 0).toInt();
     final o = Map<String, dynamic>.from(j['opsi'] as Map? ?? {});
     suara = o['suara'] != false;
-    demo = o['demo'] != false;
     pengingat = o['pengingat'] != false;
     jamIngat = (o['jamIngat'] ?? '19.00') as String;
+    final pr = Map<String, dynamic>.from(j['profil'] as Map? ?? {});
+    avatar = (pr['avatar'] ?? '') as String;
+    avaWarna = (pr['warna'] as num? ?? 0).toInt();
+    motto = (pr['motto'] ?? '') as String;
     best = Map<String, dynamic>.from(j['best'] as Map? ?? {}).map((k, v) => MapEntry(k, (v as num).toInt()));
     last = (j['last'] as num? ?? _now()).toInt();
     acc = (j['acc'] as num? ?? 0).toDouble();
@@ -236,7 +245,7 @@ class AppState extends ChangeNotifier {
     last = _now();
     favorit = {'koi'};
     inv = {'pelet': 5, 'kondisioner': 3};
-    riwayat = [Riwayat(_now(), 'Bonus pendaftaran', 240)];
+    riwayat = [];
   }
 
   /// Kunci penyimpanan progres untuk akun yang sedang aktif.
@@ -331,7 +340,7 @@ class AppState extends ChangeNotifier {
     final keyBaru = (jenis == 'email' || jenis == 'google') && id.isNotEmpty ? '$_keyPrefix$id' : '${_keyPrefix}tamu';
     if (akunJenis.isNotEmpty && keyBaru != _keyAkun) save();
     final dariTamu = tamu;
-    final punyaTamu = dariTamu && (ikan.isNotEmpty || kenangan.isNotEmpty || koin != 240);
+    final punyaTamu = dariTamu && (ikan.isNotEmpty || kenangan.isNotEmpty);
     final dataTamu = punyaTamu ? toJson() : null;
 
     akunJenis = jenis;
@@ -723,6 +732,7 @@ class AppState extends ChangeNotifier {
   }
 
   bool pakaiEnergi() {
+    if (!masuk) return true; // tamu: main bebas, hasilnya tidak disimpan
     catchUp();
     if (energi <= 0) return false;
     if (energi == 5) energiT = _now();
@@ -732,8 +742,6 @@ class AppState extends ChangeNotifier {
   }
 
   int selesaiMain(String gameId, bool menang, int skor) {
-    _cekHarian();
-    mMain++;
     final g = games.firstWhere((x) => x.id == gameId);
     var k = 0;
     if (gameId == 'buru') {
@@ -743,6 +751,10 @@ class AppState extends ChangeNotifier {
     } else if (menang) {
       k = int.parse(g.hadiah.substring(1));
     }
+    // Tamu: hitung hadiahnya saja, tidak disimpan.
+    if (!masuk) return k;
+    _cekHarian();
+    mMain++;
     if (k > 0) addKoin(k, '${menang ? 'Menang' : 'Main'} ${g.nama}');
     if (menang) {
       mMenang++;

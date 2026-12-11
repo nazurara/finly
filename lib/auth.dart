@@ -11,6 +11,9 @@ import 'state.dart';
 class Auth {
   static bool siap = false;
 
+  /// Pesan asli kalau Firebase gagal dinyalakan (untuk mencari penyebabnya).
+  static String galat = '';
+
   static const belumSiap = 'Login email & Google belum aktif karena Firebase belum disambungkan. Untuk sekarang, masuk sebagai tamu dulu.';
 
   static Future<void> init() async {
@@ -18,8 +21,10 @@ class Auth {
       await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
       siap = true;
       Cloud.pasang();
-    } catch (_) {
+    } catch (e) {
       siap = false;
+      galat = '$e';
+      debugPrint('Firebase gagal dinyalakan: $e');
       if (app.masuk) app.keluar();
       return;
     }

@@ -123,7 +123,12 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Ico('info', size: 18, color: C.gold),
               const SizedBox(width: 10),
-              Expanded(child: Text('Login email & Google belum disambungkan ke Firebase. Untuk sekarang, pakai mode tamu.', style: body(13, color: C.cream, height: 1.4))),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Login email & Google belum disambungkan ke Firebase. Untuk sekarang, pakai mode tamu.', style: body(13, color: C.cream, height: 1.4)),
+                  if (Auth.galat.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: SelectableText('Penyebab: ${Auth.galat}', style: body(12, color: C.mute, height: 1.4))),
+                ]),
+              ),
             ]),
           ),
         ),

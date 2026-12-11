@@ -79,7 +79,7 @@ class _BeriNamaScreenState extends State<BeriNamaScreen> {
             row('pill', Tone.coral, 'Obati', 'sesuai penyakitnya. Kalau dibiarkan, cupang bisa mati.'),
             row('mirror', Tone.leaf, 'Ajak main', 'dengan cermin atau elus kaca supaya tidak bosan.'),
             row('zoom', Tone.gold, 'Ketuk toplesnya', 'di rak untuk mendekat. Tahan lalu geser untuk memindah.'),
-            Text(app.demo ? 'Mode demo aktif: 1 menit = 1 jam di simulasi. Bisa diubah di Akun.' : 'Waktu berjalan nyata.', style: body(12.5, color: C.mute)),
+            Text('Waktu di Finly berjalan nyata, jadi tengok cupangmu beberapa kali sehari.', style: body(12.5, color: C.mute)),
             const SizedBox(height: 14),
             GoldButton('Mengerti', onTap: () => Navigator.pop(c)),
           ]));

@@ -1308,7 +1308,7 @@ Future<T?> showSheet<T>(BuildContext context, Widget Function(BuildContext) buil
       ),
     );
 
-Future<bool?> confirmDialog(BuildContext context, {required String title, required String message, required String ok, bool danger = false}) => showDialog<bool>(
+Future<bool?> confirmDialog(BuildContext context, {required String title, required String message, required String ok, bool danger = false, String batal = 'Batal'}) => showDialog<bool>(
       context: context,
       barrierColor: const Color(0xA6000000),
       builder: (ctx) => Dialog(
@@ -1335,7 +1335,7 @@ Future<bool?> confirmDialog(BuildContext context, {required String title, requir
                   )
                 : GoldButton(ok, onTap: () => Navigator.pop(ctx, true), height: 52),
             const SizedBox(height: 10),
-            LineButton('Batal', onTap: () => Navigator.pop(ctx, false)),
+            LineButton(batal, onTap: () => Navigator.pop(ctx, false)),
           ]),
           ),
         ),
