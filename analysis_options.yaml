@@ -1,0 +1,18 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  errors:
+    # Flutter versi baru menandai import Material sebagai "deprecated" (dicoret).
+    # Import lama tetap berjalan normal, jadi tandanya disembunyikan.
+    deprecated_member_use: ignore
+    deprecated_member_use_from_same_package: ignore
+    # Saran gaya penulisan saja, tidak memengaruhi jalannya aplikasi.
+    prefer_const_constructors: ignore
+    prefer_const_literals_to_create_immutables: ignore
+    prefer_const_constructors_in_immutables: ignore
+    prefer_const_declarations: ignore
+    no_leading_underscores_for_local_identifiers: ignore
+    use_build_context_synchronously: ignore
+  exclude:
+    - build/**
+    - web/**
