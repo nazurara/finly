@@ -152,7 +152,7 @@ class FishCard extends StatelessWidget {
                 height: photoH,
                 child: WarmStage(
                   child: Stack(fit: StackFit.expand, children: [
-                    Padding(padding: const EdgeInsets.fromLTRB(8, 10, 8, 14), child: AnimatedScale(scale: h ? 1.1 : 1, duration: const Duration(milliseconds: 380), curve: Curves.easeOutBack, child: FishImg(j, hidup: true))),
+                    Padding(padding: const EdgeInsets.fromLTRB(8, 10, 8, 14), child: AnimatedScale(scale: h ? 1.1 : 1, duration: const Duration(milliseconds: 380), curve: Curves.easeOutBack, child: FishImg(j))),
                     Positioned(left: 8, top: 8, child: Tag(j.sifat)),
                     Positioned(
                       right: 8,

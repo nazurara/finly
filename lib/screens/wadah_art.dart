@@ -82,7 +82,8 @@ class _WadahArtState extends State<WadahArt> with TickerProviderStateMixin {
     final lv = widget.level.clamp(0, 4).toInt();
     final h = w * rasioWadah(lv);
     final kotor = ((100 - widget.air) / 100).clamp(0, 1).toDouble();
-    return SizedBox(
+    return RepaintBoundary(
+      child: SizedBox(
       width: w,
       height: h,
       child: AnimatedBuilder(
@@ -92,6 +93,7 @@ class _WadahArtState extends State<WadahArt> with TickerProviderStateMixin {
           return lv < 2 ? _toples(w, h, lv, t, kotor) : _akuarium(w, h, lv, t, kotor);
         },
       ),
+    ),
     );
   }
 

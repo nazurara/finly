@@ -85,7 +85,7 @@ class DetailScreen extends StatelessWidget {
                   height: wide ? 520 : 320,
                   child: WarmStage(
                     child: Stack(fit: StackFit.expand, children: [
-                      Padding(padding: const EdgeInsets.fromLTRB(26, 70, 26, 40), child: FishImg(j, hidup: true)),
+                      Padding(padding: const EdgeInsets.fromLTRB(26, 70, 26, 40), child: FishImg(j)),
                       const Positioned(left: 0, right: 0, bottom: 0, height: 80, child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x003A0A0B), C.bgDeep])))),
                       SafeArea(
                         child: Padding(

@@ -53,7 +53,7 @@ class ProfilAvatar extends StatelessWidget {
         duration: const Duration(milliseconds: 300),
         transitionBuilder: (c, an) => ScaleTransition(scale: CurvedAnimation(parent: an, curve: Curves.easeOutBack), child: c),
         child: a.isNotEmpty
-            ? Padding(key: ValueKey(a), padding: EdgeInsets.all(size * .1), child: FishImg(jenisById(a), hidup: true))
+            ? Padding(key: ValueKey(a), padding: EdgeInsets.all(size * .1), child: FishImg(jenisById(a)))
             : Text(n.isEmpty ? 'T' : n[0].toUpperCase(), key: ValueKey('h$n'), style: display(size * .45, shadow: false)),
       ),
     );

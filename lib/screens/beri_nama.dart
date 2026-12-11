@@ -107,7 +107,7 @@ class _BeriNamaScreenState extends State<BeriNamaScreen> {
                           clipper: _Cone(),
                           child: const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x73FFE2A0), Color(0x00FFE2A0)]))),
                         ),
-                        Padding(padding: const EdgeInsets.fromLTRB(60, 40, 60, 40), child: FishImg(j, hidup: true)),
+                        Padding(padding: const EdgeInsets.fromLTRB(60, 40, 60, 40), child: FishImg(j)),
                         Positioned(left: 14, top: 14, child: Tag('${j.nama} · ${j.sifat}')),
                       ]),
                     ),

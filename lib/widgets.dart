@@ -141,13 +141,15 @@ class _NightBgState extends State<NightBg> with SingleTickerProviderStateMixin {
         if (widget.embers)
           Positioned.fill(
             child: IgnorePointer(
-              child: AnimatedBuilder(
-                animation: _c,
-                builder: (_, __) => CustomPaint(painter: _EmberPainter(_c.value, _seeds)),
+              child: RepaintBoundary(
+                child: AnimatedBuilder(
+                  animation: _c,
+                  builder: (_, __) => CustomPaint(painter: _EmberPainter(_c.value, _seeds)),
+                ),
               ),
             ),
           ),
-        Positioned.fill(child: widget.child),
+        Positioned.fill(child: RepaintBoundary(child: widget.child)),
       ]),
     );
   }
@@ -251,16 +253,18 @@ class _MengambangState extends State<Mengambang> with SingleTickerProviderStateM
   }
 
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-        animation: _c,
-        builder: (_, child) {
-          final t = _c.value * 2 * pi;
-          return Transform.translate(
-            offset: Offset(sin(t * 2) * widget.jarak * .35, sin(t) * widget.jarak),
-            child: Transform.rotate(angle: cos(t) * .035, child: child),
-          );
-        },
-        child: widget.child,
+  Widget build(BuildContext context) => RepaintBoundary(
+        child: AnimatedBuilder(
+          animation: _c,
+          builder: (_, child) {
+            final t = _c.value * 2 * pi;
+            return Transform.translate(
+              offset: Offset(sin(t * 2) * widget.jarak * .35, sin(t) * widget.jarak),
+              child: Transform.rotate(angle: cos(t) * .035, child: child),
+            );
+          },
+          child: RepaintBoundary(child: widget.child),
+        ),
       );
 }
 
@@ -273,7 +277,7 @@ class _Kilau extends StatefulWidget {
 }
 
 class _KilauState extends State<_Kilau> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 4200))..repeat();
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400))..repeat();
   @override
   void dispose() {
     _c.dispose();
@@ -287,7 +291,7 @@ class _KilauState extends State<_Kilau> with SingleTickerProviderStateMixin {
           child: AnimatedBuilder(
             animation: _c,
             builder: (_, __) {
-              final v = (_c.value / .32).clamp(0.0, 1.0);
+              final v = (_c.value / .5).clamp(0.0, 1.0);
               if (v <= 0 || v >= 1) return const SizedBox.expand();
               final x = -1.6 + v * 3.2;
               return DecoratedBox(
@@ -349,7 +353,7 @@ class GoldButton extends StatelessWidget {
             boxShadow: [BoxShadow(color: alpha(h ? const Color(0xFFFFB347) : C.goldDeep, h ? .55 : .35), blurRadius: h ? 30 : 22, offset: Offset(0, h ? 10 : 8))],
           ),
           child: Stack(children: [
-            if (!off) const Positioned.fill(child: _Kilau(radius: 16)),
+            if (!off && h) const Positioned.fill(child: _Kilau(radius: 16)),
             Center(
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 if (icon != null) ...[
@@ -613,13 +617,15 @@ class _GoldCoinState extends State<GoldCoin> with SingleTickerProviderStateMixin
       alignment: Alignment.center,
       child: Ico('fish', size: s * .55, color: const Color(0xFFA8650A), stroke: 2.4),
     );
-    return AnimatedBuilder(
+    return RepaintBoundary(
+      child: AnimatedBuilder(
       animation: _c,
       builder: (_, child) {
         final v = _c.value < .8 ? 0.0 : (_c.value - .8) / .2;
         return Transform(alignment: Alignment.center, transform: Matrix4.identity()..rotateY(v * 2 * pi), child: child);
       },
       child: coin,
+    ),
     );
   }
 }
@@ -978,7 +984,8 @@ class _LanternState extends State<Lantern> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final s = widget.size;
-    return AnimatedBuilder(
+    return RepaintBoundary(
+      child: AnimatedBuilder(
       animation: _c,
       builder: (_, __) => Transform.rotate(
         alignment: Alignment.topCenter,
@@ -999,6 +1006,7 @@ class _LanternState extends State<Lantern> with SingleTickerProviderStateMixin {
         Container(width: 2, height: 10, color: C.red),
       ]),
       ),
+      ),
     );
   }
 }
@@ -1018,11 +1026,13 @@ class _BulbStringState extends State<BulbString> with SingleTickerProviderStateM
   }
 
   @override
-  Widget build(BuildContext context) => SizedBox(
+  Widget build(BuildContext context) => RepaintBoundary(
+        child: SizedBox(
         height: 30,
         child: AnimatedBuilder(
           animation: _c,
           builder: (_, __) => CustomPaint(painter: _BulbPainter(_c.value), size: Size.infinite),
+        ),
         ),
       );
 }
@@ -1188,7 +1198,8 @@ class _HangingBagState extends State<HangingBag> with TickerProviderStateMixin {
         Positioned.fill(child: CustomPaint(painter: _BagOutline())),
       ]),
     );
-    return Semantics(
+    return RepaintBoundary(
+      child: Semantics(
       button: widget.onTap != null,
       label: widget.label,
       child: MouseRegion(
@@ -1240,6 +1251,7 @@ class _HangingBagState extends State<HangingBag> with TickerProviderStateMixin {
           ),
         ),
         ),
+      ),
       ),
     );
   }
