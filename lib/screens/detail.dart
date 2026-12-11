@@ -6,16 +6,19 @@ import '../state.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'beri_nama.dart';
+import 'login.dart';
 
 class DetailScreen extends StatelessWidget {
   final Jenis j;
   const DetailScreen(this.j, {super.key});
 
   Future<void> _pelihara(BuildContext context) async {
-    final t = app.tankNow;
-    if (app.akuariumPenuh) {
-      final ok = await confirmDialog(context, title: 'Akuarium penuh', message: '${t.nama} hanya muat ${t.muat} cupang. Upgrade akuarium di Toko.', ok: 'Lihat upgrade');
-      if (ok == true && context.mounted) goTab(context, 3);
+    if (!await perluMasuk(context, 'Memelihara cupang butuh akun.')) return;
+    if (!context.mounted) return;
+    if (app.rakPenuh) {
+      final r = app.rakNow;
+      final ok = await confirmDialog(context, title: '${r.nama} penuh', message: '${r.nama} hanya muat ${r.slot} wadah. Upgrade rak di tab Cupang supaya ada tempat untuk toples baru.', ok: 'Lihat rak');
+      if (ok == true && context.mounted) goTab(context, 1);
       return;
     }
     final h = app.hargaAdopsi(j);
@@ -24,15 +27,22 @@ class DetailScreen extends StatelessWidget {
       if (ok == true && context.mounted) goTab(context, 2);
       return;
     }
-    if (app.perluSekat(j)) {
-      final ok = await confirmDialog(context,
-          title: 'Dua jantan akan bertarung',
-          message: 'Sudah ada cupang jantan di akuarium. Pasang sekat dulu (150 koin), atau sirip bisa robek dan salah satu bisa mati.',
-          ok: 'Tetap lanjut',
-          danger: true);
-      if (ok != true) return;
-    }
     if (context.mounted) Navigator.of(context).push(MaterialPageRoute(builder: (_) => BeriNamaScreen(j)));
+  }
+
+  /// Laptop: foto di kiri, info di kanan. HP: foto di atas, info di bawah.
+  List<Widget> _tata(bool wide, List<Widget> kids) {
+    if (!wide) return kids;
+    return [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(18, 18, 18, 0),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(28), child: kids[0])),
+          const SizedBox(width: 8),
+          Expanded(child: Padding(padding: const EdgeInsets.only(top: 30), child: kids[1])),
+        ]),
+      ),
+    ];
   }
 
   @override
@@ -68,10 +78,11 @@ class DetailScreen extends StatelessWidget {
           builder: (context, _) {
             final fav = app.favorit.contains(j.id);
             final h = app.hargaAdopsi(j);
-            return Bound(child: Stack(children: [
-              ListView(padding: const EdgeInsets.only(bottom: 120), children: [
+            final wide = MediaQuery.sizeOf(context).width >= 900;
+            return Bound(max: wide ? 1100 : kContentMax, child: Stack(children: [
+              ListView(padding: const EdgeInsets.only(bottom: 120), children: _tata(wide, [
                 SizedBox(
-                  height: 320,
+                  height: wide ? 520 : 320,
                   child: WarmStage(
                     child: Stack(fit: StackFit.expand, children: [
                       Padding(padding: const EdgeInsets.fromLTRB(26, 70, 26, 40), child: FishImg(j)),
@@ -143,7 +154,7 @@ class DetailScreen extends StatelessWidget {
                       ),
                   ]),
                 ),
-              ]),
+              ])),
               Positioned(
                 left: 0,
                 right: 0,

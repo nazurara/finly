@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'auth.dart';
+import 'cloud.dart';
 import 'nav.dart';
-import 'screens/akuarium.dart';
 import 'screens/akun.dart';
 import 'screens/beranda.dart';
 import 'screens/checkin.dart';
 import 'screens/main_hub.dart';
-import 'screens/sambutan.dart';
+import 'screens/rak.dart';
+import 'screens/splash.dart';
 import 'screens/toko.dart';
 import 'state.dart';
 import 'theme.dart';
@@ -20,8 +22,8 @@ Future<void> main() async {
     statusBarIconBrightness: Brightness.light,
     systemNavigationBarColor: C.navBot,
   ));
-  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   await app.load();
+  await Auth.init();
   runApp(const FinlyApp());
 }
 
@@ -33,14 +35,11 @@ class FinlyApp extends StatelessWidget {
         navigatorKey: navKey,
         debugShowCheckedModeBanner: false,
         theme: finlyTheme(),
-        home: ListenableBuilder(
-          listenable: app,
-          builder: (_, __) => app.onboarded ? const Shell() : const SambutanScreen(),
-        ),
+        home: const SplashScreen(),
       );
 }
 
-/// Kerangka utama: 5 tab + navbar berlampu.
+/// Kerangka utama: 5 tab. Navbar bawah di HP/tablet, navigasi samping di laptop.
 class Shell extends StatefulWidget {
   const Shell({super.key});
   @override
@@ -68,6 +67,9 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       app.catchUp();
       _onOpen();
+    } else if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+      // Aplikasi ditutup/diminimalkan: kirim progres ke cloud sekarang juga.
+      Cloud.kirimSekarang();
     }
   }
 
@@ -78,7 +80,9 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       return;
     }
     if (app.perluCheckIn) {
-      showCheckIn(context);
+      Future.delayed(const Duration(milliseconds: 700), () {
+        if (mounted && app.perluCheckIn) showCheckIn(context);
+      });
       return;
     }
     _ingatkan();
@@ -88,12 +92,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     if (!app.pengingat || app.ikan.isEmpty) return;
     final jam = int.tryParse(app.jamIngat.split('.').first) ?? 19;
     if (DateTime.now().hour < jam) return;
-    final perlu = app.ikan.where((f) => f.kenyang < 40 || f.sakit != null).toList();
-    if (app.air < 50) {
-      toast(context, 'Pengingat: air akuarium mulai keruh, ganti sebagian air');
-    } else if (perlu.isNotEmpty) {
-      toast(context, 'Pengingat: ${perlu.first.nama} butuh perhatianmu');
-    }
+    final perlu = app.ikan.where((f) => f.kenyang < 40 || f.sakit != null || f.air < 50).toList();
+    if (perlu.isNotEmpty) toast(context, 'Pengingat: ${perlu.first.nama} butuh perhatianmu');
   }
 
   void _cekMati() {
@@ -116,10 +116,21 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
           if (!didPop) tabIndex.value = 0;
         },
         child: LayoutBuilder(builder: (context, c) {
-          // HP & tablet kecil: navbar bawah. Tablet besar & laptop: navigasi samping.
-          final wide = c.maxWidth >= 840;
+          final wide = c.maxWidth >= 900;
           final pages = Bound(
-            child: IndexedStack(index: i, children: const [BerandaScreen(), AkuariumScreen(), MainHubScreen(), TokoScreen(), AkunScreen()]),
+            max: kWideMax,
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 320),
+              switchInCurve: Curves.easeOutCubic,
+              transitionBuilder: (child, a) => FadeTransition(
+                opacity: a,
+                child: SlideTransition(position: Tween(begin: const Offset(0, .02), end: Offset.zero).animate(a), child: child),
+              ),
+              child: KeyedSubtree(
+                key: ValueKey(i),
+                child: const [BerandaScreen(), RakScreen(), MainHubScreen(), TokoScreen(), AkunScreen()][i],
+              ),
+            ),
           );
           return Scaffold(
             body: NightBg(

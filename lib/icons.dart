@@ -1,6 +1,13 @@
 // Ikon garis (gaya stroke) dan ilustrasi barang Toko, sebagai string SVG.
 
 const iconPaths = <String, String>{
+  'mail': r'''<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/>''',
+  'eye': r'''<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>''',
+  'eyeoff': r'''<path d="M4 4l16 16"/><path d="M9.9 5.8A9.8 9.8 0 0112 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 01-3 3.7M6.2 7.3A16.4 16.4 0 002.5 12S6 18.5 12 18.5c1.6 0 3-.4 4.3-1"/>''',
+  'logout': r'''<path d="M14 4h4a2 2 0 012 2v12a2 2 0 01-2 2h-4"/><path d="M9 8l-4 4 4 4M5 12h10"/>''',
+  'move': r'''<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>''',
+  'zoom': r'''<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5M11 8v6M8 11h6"/>''',
+  'up': r'''<path d="M12 19V5M6 11l6-6 6 6"/>''',
   'dice': r'''<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/>''',
   'arrow': r'''<path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5"/>''',
   'bag': r'''<path d="M5.5 8.5h13l-1 11h-11z"/><path d="M9 8.5V7a3 3 0 016 0v1.5"/>''',

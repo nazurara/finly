@@ -37,6 +37,7 @@ class _LapakScreenState extends State<LapakScreen> {
         child: SafeArea(
           bottom: false,
           child: Bound(
+            max: 1100,
             child: ListenableBuilder(
             listenable: app,
             builder: (context, _) => CustomScrollView(slivers: [
@@ -116,7 +117,7 @@ class _LapakScreenState extends State<LapakScreen> {
   Widget _grid(List<Jenis> list) => SliverPadding(
         padding: const EdgeInsets.symmetric(horizontal: 18),
         sliver: SliverGrid(
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: max(2, min(5, ((min(MediaQuery.sizeOf(context).width, kContentMax) - 36) / 170).floor())), crossAxisSpacing: 12, mainAxisSpacing: 12, mainAxisExtent: 182),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: max(2, min(5, ((min(MediaQuery.sizeOf(context).width, 1100.0) - 36) / 190).floor())), crossAxisSpacing: 12, mainAxisSpacing: 12, mainAxisExtent: 182),
           delegate: SliverChildBuilderDelegate((_, i) => FishCard(list[i]), childCount: list.length),
         ),
       );

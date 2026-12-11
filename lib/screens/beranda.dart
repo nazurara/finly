@@ -7,6 +7,7 @@ import '../theme.dart';
 import '../widgets.dart';
 import 'detail.dart';
 import 'lapak.dart';
+import 'login.dart';
 import 'panduan.dart';
 
 class BerandaScreen extends StatelessWidget {
@@ -21,88 +22,146 @@ class BerandaScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: app,
-      builder: (context, _) {
-        final f = app.ikan.isNotEmpty ? app.ikan.first : null;
+      builder: (context, _) => LayoutBuilder(builder: (context, c) {
+        final wide = c.maxWidth >= 900;
+        final f = app.ikan.isNotEmpty ? ([...app.ikan]..sort((a, b) => warnaSkor(a).compareTo(warnaSkor(b)))).first : null;
         final day = DateTime.now().difference(DateTime(2026)).inDays;
         final show = [
           ['koi', 'Kalem'],
           ['crowntail', 'Galak'],
-          ['veiltail', 'Manja']
+          ['hmmagenta', 'Anggun']
         ];
+        final salam = FadeSlideIn(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('${_salam()}, ${app.nama}', style: body(14.5, w: FontWeight.w700, color: C.gold)),
+            const SizedBox(height: 6),
+            Text(f == null ? 'Pilih teman,\nrawat bersama.' : '${f.nama}\nmenunggumu.', style: display(wide ? 56 : 42, shadow: false).copyWith(height: .98)),
+          ]),
+        );
+        final bags = SizedBox(
+          height: 300,
+          child: Stack(clipBehavior: Clip.none, children: [
+            const Positioned(left: -10, right: -10, top: -8, child: Bamboo()),
+            Positioned(
+              left: 14,
+              right: 14,
+              top: 0,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: wide ? 560 : 460),
+                  child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    for (var k = 0; k < 3; k++)
+                      HangingBag(
+                        jenisById(show[k][0]),
+                        tag: show[k][1],
+                        label: jenisById(show[k][0]).nama,
+                        rope: [24.0, 46.0, 16.0][k],
+                        delay: k * .35,
+                        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailScreen(jenisById(show[k][0])))),
+                      ),
+                  ]),
+                ),
+              ),
+            ),
+          ]),
+        );
+        final kartu = FadeSlideIn(delay: 120, child: f == null ? _AjakanGratis(gratis: app.gratis) : _KartuRawat(f));
+        final papan = FadeSlideIn(delay: 200, child: _PapanTips(tip: tips[day % tips.length]));
+        final header = Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+          child: Row(children: [
+            if (!wide) Image.asset('assets/img/logo.webp', height: 64),
+            const Spacer(),
+            const CoinChip(),
+            const SizedBox(width: 8),
+            RoundIconButton('user', 'Profil', () => goTab(context, 4)),
+          ]),
+        );
+        if (wide) {
+          return Stack(children: [
+            const Positioned(left: 0, right: 0, top: 70, child: BulbString()),
+            const Positioned(right: 380, top: 40, child: Lantern(size: 18, delay: .4, rope: 40)),
+            const Positioned(right: 440, top: 46, child: Lantern(size: 24, color: Color(0xFFE2582A), delay: .8, rope: 34)),
+            ListView(padding: const EdgeInsets.only(bottom: 28), children: [
+              header,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(28, 50, 28, 0),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      salam,
+                      const SizedBox(height: 46),
+                      bags,
+                    ]),
+                  ),
+                  const SizedBox(width: 28),
+                  SizedBox(
+                    width: 380,
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      const SizedBox(height: 8),
+                      FadeSlideIn(delay: 60, child: Image.asset('assets/img/logo.webp', height: 170)),
+                      const SizedBox(height: 18),
+                      kartu,
+                      const SizedBox(height: 26),
+                      papan,
+                      const SizedBox(height: 16),
+                      FadeSlideIn(delay: 260, child: _MisiMini()),
+                    ]),
+                  ),
+                ]),
+              ),
+            ]),
+          ]);
+        }
         return Stack(children: [
-          const Positioned(left: 0, right: 0, top: 62, child: BulbString()),
+          const Positioned(left: 0, right: 0, top: 70, child: BulbString()),
           const Positioned(left: 186, top: 40, child: Lantern(size: 13, delay: .4, rope: 30)),
           const Positioned(left: 250, top: 46, child: Lantern(size: 16, color: Color(0xFFE2582A), delay: .8, rope: 30)),
           ListView(
             padding: const EdgeInsets.only(bottom: 24),
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-                child: Row(children: [
-                  const _Logo(),
-                  const Spacer(),
-                  const CoinChip(),
-                  const SizedBox(width: 8),
-                  RoundIconButton('user', 'Profil', () => goTab(context, 4)),
-                ]),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(22, 46, 22, 0),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${_salam()}, ${app.nama}', style: body(14.5, w: FontWeight.w700, color: C.gold)),
-                  const SizedBox(height: 6),
-                  Text(f == null ? 'Pilih teman,\nrawat bersama.' : '${f.nama}\nmenunggumu.', style: display(42, shadow: false).copyWith(height: .98)),
-                ]),
-              ),
+              header,
+              Padding(padding: const EdgeInsets.fromLTRB(22, 34, 22, 0), child: salam),
               const SizedBox(height: 40),
-              SizedBox(
-                height: 300,
-                child: Stack(clipBehavior: Clip.none, children: [
-                  const Positioned(left: -10, right: -10, top: -8, child: Bamboo()),
-                  Positioned(
-                    left: 14,
-                    right: 14,
-                    top: 0,
-                    child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 460), child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      for (var k = 0; k < 3; k++)
-                        HangingBag(
-                          jenisById(show[k][0]),
-                          tag: show[k][1],
-                          label: jenisById(show[k][0]).nama,
-                          rope: [24.0, 46.0, 16.0][k],
-                          delay: k * .35,
-                          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailScreen(jenisById(show[k][0])))),
-                        ),
-                    ]))),
-                  ),
-                ]),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                child: f == null ? _AjakanGratis(gratis: app.gratis) : _KartuRawat(f),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
-                child: _PapanTips(tip: tips[day % tips.length]),
-              ),
+              bags,
+              Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 0), child: kartu),
+              Padding(padding: const EdgeInsets.fromLTRB(16, 22, 16, 0), child: papan),
             ],
           ),
         ]);
-      },
+      }),
     );
   }
 }
 
-class _Logo extends StatelessWidget {
-  const _Logo();
+/// Urutan perhatian: ikan yang paling butuh dirawat tampil duluan.
+int warnaSkor(Ikan f) => f.sakit != null ? 0 : (f.kenyang < 40 || f.air < 50) ? 1 : 2;
+
+class _MisiMini extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => Semantics(
-        label: 'Finly',
-        child: Padding(
-          padding: const EdgeInsets.only(top: 12),
-          child: Text('finly', style: display(36, color: C.gold).copyWith(shadows: const [Shadow(color: Color(0xFF7A1414), offset: Offset(0, 3)), Shadow(color: Color(0x73F2B640), blurRadius: 20)])),
-        ),
-      );
+  Widget build(BuildContext context) {
+    final m = app.misiList.firstWhere((x) => !app.mKlaim.contains(x.$1), orElse: () => app.misiList.last);
+    return Pressable(
+      onTap: () => goTab(context, 2),
+      child: Panel(
+        padding: const EdgeInsets.all(14),
+        child: Row(children: [
+          const IconBox('spark'),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Misi hari ini', style: body(12.5, w: FontWeight.w800, color: C.gold)),
+              Text(m.$2, style: body(14.5, w: FontWeight.w700, color: C.white)),
+              const SizedBox(height: 6),
+              Bar(m.$3 / m.$4 * 100, C.gold, height: 6),
+            ]),
+          ),
+          const SizedBox(width: 10),
+          Text('${m.$3 > m.$4 ? m.$4 : m.$3}/${m.$4}', style: body(14, w: FontWeight.w800, color: C.white)),
+        ]),
+      ),
+    );
+  }
 }
 
 class _AjakanGratis extends StatelessWidget {
@@ -110,7 +169,10 @@ class _AjakanGratis extends StatelessWidget {
   const _AjakanGratis({required this.gratis});
   @override
   Widget build(BuildContext context) => Pressable(
-        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LapakScreen())),
+        onTap: () async {
+          if (!await perluMasuk(context, 'Memelihara cupang butuh akun.')) return;
+          if (context.mounted) Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LapakScreen()));
+        },
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(gradient: paperGradient, borderRadius: BorderRadius.circular(20), boxShadow: const [BoxShadow(color: Color(0x59000000), blurRadius: 34, offset: Offset(0, 14))]),
@@ -171,7 +233,7 @@ class _KartuRawat extends StatelessWidget {
             const SizedBox(width: 10),
             stat('Kenyang', f.kenyang, const Color(0xFFD8901E)),
             const SizedBox(width: 10),
-            stat('Air', app.air, const Color(0xFF6FA36A)),
+            stat('Air', f.air, const Color(0xFF6FA36A)),
           ]),
         ]),
       ),

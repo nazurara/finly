@@ -73,11 +73,12 @@ class _BeriNamaScreenState extends State<BeriNamaScreen> {
     Future.delayed(const Duration(milliseconds: 500), () {
       if (!ctx.mounted) return;
       showSheet(ctx, (c) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            sheetTitle('Cara merawat'),
+            sheetTitle('Cara merawat', 'Cupangmu sekarang tinggal di toples di atas meja.'),
             row('bowl', Tone.gold, 'Beri makan', 'saat bar kenyang turun. Jangan saat masih kenyang.'),
             row('drop', Tone.cream, 'Ganti air', 'saat air bersih turun. Air kotor memicu penyakit.'),
             row('pill', Tone.coral, 'Obati', 'sesuai penyakitnya. Kalau dibiarkan, cupang bisa mati.'),
             row('mirror', Tone.leaf, 'Ajak main', 'dengan cermin atau elus kaca supaya tidak bosan.'),
+            row('zoom', Tone.gold, 'Ketuk toplesnya', 'di rak untuk mendekat. Tahan lalu geser untuk memindah.'),
             Text(app.demo ? 'Mode demo aktif: 1 menit = 1 jam di simulasi. Bisa diubah di Akun.' : 'Waktu berjalan nyata.', style: body(12.5, color: C.mute)),
             const SizedBox(height: 14),
             GoldButton('Mengerti', onTap: () => Navigator.pop(c)),

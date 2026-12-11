@@ -5,11 +5,13 @@ import '../nav.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'login.dart';
+import 'wadah_art.dart';
 
 /// Kategori Toko yang dipilih (bisa diatur dari layar lain sebelum pindah tab).
 final tokoKategori = ValueNotifier<String>('Semua');
 
-const _kats = ['Semua', 'Pakan', 'Perawatan', 'Peralatan', 'Dekor', 'Akuarium'];
+const _kats = ['Semua', 'Pakan', 'Perawatan', 'Peralatan', 'Dekor', 'Rak & wadah'];
 
 class TokoScreen extends StatelessWidget {
   const TokoScreen({super.key});
@@ -26,14 +28,16 @@ class TokoScreen extends StatelessWidget {
   }
 
   Future<void> _upgrade(BuildContext context) async {
-    if (app.tank >= tanks.length - 1) return;
-    final n = tanks[app.tank + 1];
+    if (app.rak >= rakList.length - 1) return;
+    if (!await perluMasuk(context, 'Upgrade rak butuh akun.')) return;
+    if (!context.mounted) return;
+    final n = rakList[app.rak + 1];
     if (app.koin < n.harga) {
       toast(context, 'Koin belum cukup untuk ${n.nama}');
       return;
     }
-    final ok = await confirmDialog(context, title: 'Upgrade ke ${n.nama}?', message: '${n.liter}, muat ${n.muat} cupang. Harga ${fmt(n.harga)} koin, sisa ${fmt(app.koin - n.harga)} koin.', ok: 'Upgrade');
-    if (ok == true && context.mounted) toast(context, app.upgradeTank() ?? 'Koin belum cukup');
+    final ok = await confirmDialog(context, title: 'Pasang ${n.nama}?', message: '${n.ket}. Harga ${fmt(n.harga)} koin, sisa ${fmt(app.koin - n.harga)} koin.', ok: 'Pasang');
+    if (ok == true && context.mounted) toast(context, app.upgradeRak() ?? 'Koin belum cukup');
   }
 
   @override
@@ -80,11 +84,11 @@ class TokoScreen extends StatelessWidget {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 18),
-            child: SectionTitle(kat == 'Akuarium' ? 'Upgrade akuarium' : kat == 'Semua' ? 'Rak barang' : 'Rak $kat'.toLowerCase().replaceFirst('r', 'R'),
+            child: SectionTitle(kat == 'Rak & wadah' ? 'Rak & wadah' : kat == 'Semua' ? 'Rak barang' : 'Rak $kat'.toLowerCase().replaceFirst('r', 'R'),
                 padding: const EdgeInsets.fromLTRB(0, 16, 0, 12), trailing: LinkText('Inventaris', () => _inventaris(context))),
           ),
-          if (kat == 'Akuarium')
-            Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: _TankList(onUpgrade: () => _upgrade(context)))
+          if (kat == 'Rak & wadah')
+            Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: _RakList(onUpgrade: () => _upgrade(context)))
           else
             for (var r = 0; r < items.length; r += per)
               Padding(
@@ -93,7 +97,7 @@ class TokoScreen extends StatelessWidget {
                   for (final it in items.skip(r).take(per)) _Packet(it, onTap: () => _beli(context, it)),
                 ]),
               ),
-          if (kat != 'Akuarium')
+          if (kat != 'Rak & wadah')
             Padding(
               padding: const EdgeInsets.fromLTRB(18, 0, 18, 0),
               child: Row(children: [
@@ -115,7 +119,7 @@ class TokoScreen extends StatelessWidget {
               ListRow(icon: it.pakan ? 'bowl' : it.id == 'ketapang' ? 'leaf' : it.id == 'kondisioner' ? 'drop' : 'pill', title: it.nama, trailing: Text('${app.inv[it.id] ?? 0}', style: body(15, w: FontWeight.w800, color: C.white))),
             for (final it in itemList.where((i) => i.alat || i.dekor))
               ListRow(icon: it.dekor ? 'leaf' : 'kit', tone: Tone.leaf, title: it.nama, trailing: Text(app.punya(it) ? 'Terpasang' : '—', style: body(13, w: FontWeight.w700, color: app.punya(it) ? C.leaf : C.mute))),
-            ListRow(icon: 'tank', title: 'Akuarium', trailing: Text('${app.tankNow.nama} ${app.tankNow.liter}', style: body(13, w: FontWeight.w700, color: C.white))),
+            ListRow(icon: 'grid', title: 'Perabot', trailing: Text(app.rakNow.nama, style: body(13, w: FontWeight.w700, color: C.white))),
           ]),
         ]));
   }
@@ -264,28 +268,53 @@ class _PacketState extends State<_Packet> with SingleTickerProviderStateMixin {
   }
 }
 
-class _TankList extends StatelessWidget {
+class _RakList extends StatelessWidget {
   final VoidCallback onUpgrade;
-  const _TankList({required this.onUpgrade});
+  const _RakList({required this.onUpgrade});
   @override
-  Widget build(BuildContext context) => RowGroup([
-        for (var i = 0; i < tanks.length; i++)
-          Opacity(
-            opacity: i > app.tank + 1 ? .6 : 1,
-            child: ListRow(
-              icon: 'tank',
-              tone: i == app.tank ? Tone.leaf : Tone.gold,
-              title: '${tanks[i].nama} · ${tanks[i].liter}',
-              sub: 'Muat ${tanks[i].muat} cupang · ${tanks[i].ket}',
-              trailing: i == app.tank
-                  ? Text('Dipakai', style: body(12.5, w: FontWeight.w800, color: C.leaf))
-                  : i < app.tank
-                      ? Text('Dimiliki', style: body(12.5, w: FontWeight.w700, color: C.mute))
-                      : i == app.tank + 1
-                          ? Tag('${fmt(tanks[i].harga)} koin')
-                          : const Ico('lock', size: 16, color: C.mute),
-              onTap: i == app.tank + 1 ? onUpgrade : null,
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        RowGroup([
+          for (var i = 0; i < rakList.length; i++)
+            Opacity(
+              opacity: i > app.rak + 1 ? .6 : 1,
+              child: ListRow(
+                icon: 'grid',
+                tone: i == app.rak ? Tone.leaf : Tone.gold,
+                title: rakList[i].nama,
+                sub: rakList[i].ket,
+                trailing: i == app.rak
+                    ? Text('Dipakai', style: body(12.5, w: FontWeight.w800, color: C.leaf))
+                    : i < app.rak
+                        ? Text('Dimiliki', style: body(12.5, w: FontWeight.w700, color: C.mute))
+                        : i == app.rak + 1
+                            ? Tag('${fmt(rakList[i].harga)} koin')
+                            : const Ico('lock', size: 16, color: C.mute),
+                onTap: i == app.rak + 1 ? onUpgrade : null,
+              ),
             ),
-          ),
+        ]),
+        const SectionTitle('Wadah per ikan'),
+        Panel(
+          padding: const EdgeInsets.all(14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            SizedBox(
+              height: 92,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: wadahList.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 14),
+                itemBuilder: (_, i) => Column(children: [
+                  SizedBox(height: 62, child: FittedBox(child: WadahArt(level: i, width: 110, hidup: false))),
+                  const SizedBox(height: 4),
+                  Text(wadahList[i].nama, style: body(12, w: FontWeight.w700, color: C.cream)),
+                ]),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text('Setiap cupang punya wadah sendiri. Upgrade wadahnya dari tab Cupang: ketuk wadahnya, lalu pilih Upgrade.', style: body(13, color: C.mute, height: 1.4)),
+            const SizedBox(height: 12),
+            LineButton('Buka rak', icon: 'grid', onTap: () => goTab(context, 1)),
+          ]),
+        ),
       ]);
 }

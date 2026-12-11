@@ -10,15 +10,18 @@ import 'data.dart';
 final _rnd = Random();
 String todayStr([DateTime? d]) => (d ?? DateTime.now()).toIso8601String().substring(0, 10);
 String yesterdayStr() => todayStr(DateTime.now().subtract(const Duration(days: 1)));
+int _now() => DateTime.now().millisecondsSinceEpoch;
 
 class Ikan {
   int id;
   String nama, jenis, kelamin;
   double umur, tumbuh, kenyang, kesehatan, mood;
   String? sakit;
-  int puasa, kembungHit;
-  bool bertarung;
-  int capek;
+  int puasa, kembungHit, capek;
+  // tempat tinggal
+  int wadah, slot;
+  double air;
+  int lastAir, ketapangJam;
 
   Ikan({
     required this.id,
@@ -33,8 +36,12 @@ class Ikan {
     this.sakit,
     this.puasa = 0,
     this.kembungHit = 0,
-    this.bertarung = false,
     this.capek = 0,
+    this.wadah = 0,
+    this.slot = 0,
+    this.air = 92,
+    this.lastAir = 0,
+    this.ketapangJam = 0,
   });
 
   int get hari => (umur / 24).floor() + 1;
@@ -44,13 +51,16 @@ class Ikan {
   }
 
   bool get dewasa => tahap == 'Dewasa' || tahap == 'Tua';
+  Wadah get w => wadahList[wadah.clamp(0, wadahList.length - 1).toInt()];
 
   Map<String, dynamic> toJson() => {
         'id': id, 'nama': nama, 'jenis': jenis, 'kelamin': kelamin, 'umur': umur, 'tumbuh': tumbuh,
         'kenyang': kenyang, 'kesehatan': kesehatan, 'mood': mood, 'sakit': sakit, 'puasa': puasa,
-        'kembungHit': kembungHit, 'bertarung': bertarung, 'capek': capek,
+        'kembungHit': kembungHit, 'capek': capek, 'wadah': wadah, 'slot': slot, 'air': air,
+        'lastAir': lastAir, 'ketapangJam': ketapangJam,
       };
-  factory Ikan.fromJson(Map<String, dynamic> j) => Ikan(
+
+  factory Ikan.fromJson(Map<String, dynamic> j, {double airLama = 90, int wadahLama = 0, int slotLama = 0}) => Ikan(
         id: (j['id'] as num).toInt(),
         nama: j['nama'] as String,
         jenis: j['jenis'] as String,
@@ -63,8 +73,12 @@ class Ikan {
         sakit: j['sakit'] as String?,
         puasa: (j['puasa'] as num? ?? 0).toInt(),
         kembungHit: (j['kembungHit'] as num? ?? 0).toInt(),
-        bertarung: j['bertarung'] == true,
         capek: (j['capek'] as num? ?? 0).toInt(),
+        wadah: (j['wadah'] as num? ?? wadahLama).toInt(),
+        slot: (j['slot'] as num? ?? slotLama).toInt(),
+        air: (j['air'] as num? ?? airLama).toDouble(),
+        lastAir: (j['lastAir'] as num? ?? 0).toInt(),
+        ketapangJam: (j['ketapangJam'] as num? ?? 0).toInt(),
       );
 }
 
@@ -85,54 +99,66 @@ class Riwayat {
   factory Riwayat.fromJson(Map<String, dynamic> m) => Riwayat((m['t'] as num).toInt(), m['ket'] as String, (m['j'] as num).toInt());
 }
 
-/// Seluruh progres pemain. Disimpan sebagai JSON di perangkat (shared_preferences)
-/// dan bisa diekspor/impor ke file.
+/// Seluruh progres pemain. Setiap akun punya progresnya sendiri:
+/// tamu disimpan di perangkat, akun email/Google disimpan di perangkat
+/// sekaligus di Firestore (lewat [cloudSimpan]).
 class AppState extends ChangeNotifier {
-  static const _key = 'finly_v1';
+  static const _keySesi = 'finly_sesi';
+  static const _keyPrefix = 'finly_v2_';
+  static const _keyV2Lama = 'finly_v2';
+  static const _keyV1Lama = 'finly_v1';
+
+  /// Dipasang oleh cloud.dart. Dipanggil setiap progres akun login disimpan.
+  static void Function(String uid, Map<String, dynamic> data)? cloudSimpan;
   static final AppState i = AppState._();
   AppState._();
 
+  // ---- akun ----
+  bool introDone = false;
+  String akunJenis = ''; // '' belum memilih, 'tamu', 'email', 'google'
+  String akunEmail = '';
+  String uid = '';
+
   // ---- data ----
-  bool onboarded = false;
   String nama = 'Nara';
   int koin = 240, xp = 60, energi = 5, energiT = 0, nid = 1;
   List<Ikan> ikan = [];
-  int tank = 1;
-  double air = 90;
-  int lastAir = 0, ketapangJam = 0;
+  int rak = 0;
   Set<String> alat = {}, dekor = {};
   Map<String, int> inv = {'pelet': 5, 'kondisioner': 3};
   List<Kenangan> kenangan = [];
   Set<String> favorit = {}, koleksi = {};
   bool gratis = true, tutorial = true;
   List<Riwayat> riwayat = [];
-  // misi harian
   String misiTgl = '';
   int mMakan = 0, mGanti = 0, mMain = 0, mMenang = 0;
   Set<String> mKlaim = {};
-  // login harian (lampion)
   String loginTgl = '';
   int streak = 0;
   bool loginKlaim = false;
-  // rentetan rawat
   String rawatTgl = '';
   int rawatN = 0;
-  // opsi
   bool suara = true, demo = true, pengingat = true;
   String jamIngat = '19.00';
   Map<String, int> best = {};
   int last = 0;
   double acc = 0;
-  String? pendingMati;
-  bool tundaCheckIn = false; // tidak disimpan
 
+  // ---- tidak disimpan ----
+  String? pendingMati;
+  bool tundaCheckIn = false;
   Timer? _timer;
   SharedPreferences? _prefs;
 
+  bool get masuk => akunJenis == 'email' || akunJenis == 'google';
+  bool get tamu => akunJenis == 'tamu';
+  bool get sudahPilihAkun => akunJenis.isNotEmpty;
+
   // ---------------- simpan & muat ----------------
   Map<String, dynamic> toJson() => {
-        'v': 1, 'onboarded': onboarded, 'nama': nama, 'koin': koin, 'xp': xp, 'energi': energi, 'energiT': energiT, 'nid': nid,
-        'ikan': ikan.map((f) => f.toJson()).toList(), 'tank': tank, 'air': air, 'lastAir': lastAir, 'ketapangJam': ketapangJam,
+        'v': 2,
+        'nama': nama, 'koin': koin, 'xp': xp, 'energi': energi, 'energiT': energiT, 'nid': nid,
+        'ikan': ikan.map((f) => f.toJson()).toList(), 'rak': rak,
         'alat': alat.toList(), 'dekor': dekor.toList(), 'inv': inv, 'kenangan': kenangan.map((k) => k.toJson()).toList(),
         'favorit': favorit.toList(), 'koleksi': koleksi.toList(), 'gratis': gratis, 'tutorial': tutorial,
         'riwayat': riwayat.map((r) => r.toJson()).toList(),
@@ -145,21 +171,27 @@ class AppState extends ChangeNotifier {
 
   void fromJson(Map<String, dynamic> j) {
     List<String> ls(dynamic v) => (v as List? ?? []).map((e) => e.toString()).toList();
-    onboarded = j['onboarded'] == true;
     nama = (j['nama'] ?? 'Nara') as String;
     koin = (j['koin'] as num? ?? 240).toInt();
     xp = (j['xp'] as num? ?? 60).toInt();
     energi = (j['energi'] as num? ?? 5).toInt();
     energiT = (j['energiT'] as num? ?? 0).toInt();
     nid = (j['nid'] as num? ?? 1).toInt();
-    ikan = (j['ikan'] as List? ?? []).map((e) => Ikan.fromJson(Map<String, dynamic>.from(e as Map))).toList();
-    tank = (j['tank'] as num? ?? 1).toInt();
-    air = (j['air'] as num? ?? 90).toDouble();
-    lastAir = (j['lastAir'] as num? ?? 0).toInt();
-    ketapangJam = (j['ketapangJam'] as num? ?? 0).toInt();
-    alat = ls(j['alat']).toSet();
+    // Simpanan versi 1 memakai satu akuarium bersama: ubah jadi wadah per ikan.
+    final airLama = (j['air'] as num? ?? 90).toDouble();
+    final tankLama = (j['tank'] as num? ?? 0).toInt();
+    final wadahLama = tankLama <= 0 ? 0 : min(4, tankLama + 1);
+    final daftar = (j['ikan'] as List? ?? []);
+    ikan = [
+      for (var k = 0; k < daftar.length; k++) Ikan.fromJson(Map<String, dynamic>.from(daftar[k] as Map), airLama: airLama, wadahLama: wadahLama, slotLama: k),
+    ];
+    rak = (j['rak'] as num? ?? (ikan.length > 2 ? 1 : 0)).toInt().clamp(0, rakList.length - 1).toInt();
+    while (rakList[rak].slot < ikan.length && rak < rakList.length - 1) {
+      rak++;
+    }
+    alat = ls(j['alat']).where((a) => a == 'pemanas').toSet();
     dekor = ls(j['dekor']).toSet();
-    inv = Map<String, dynamic>.from(j['inv'] as Map? ?? {}).map((k, v) => MapEntry(k, (v as num).toInt()));
+    inv = Map<String, dynamic>.from(j['inv'] as Map? ?? {'pelet': 5, 'kondisioner': 3}).map((k, v) => MapEntry(k, (v as num).toInt()));
     kenangan = (j['kenangan'] as List? ?? []).map((e) => Kenangan.fromJson(Map<String, dynamic>.from(e as Map))).toList();
     favorit = ls(j['favorit']).toSet();
     koleksi = ls(j['koleksi']).toSet();
@@ -186,32 +218,62 @@ class AppState extends ChangeNotifier {
     pengingat = o['pengingat'] != false;
     jamIngat = (o['jamIngat'] ?? '19.00') as String;
     best = Map<String, dynamic>.from(j['best'] as Map? ?? {}).map((k, v) => MapEntry(k, (v as num).toInt()));
-    last = (j['last'] as num? ?? DateTime.now().millisecondsSinceEpoch).toInt();
+    last = (j['last'] as num? ?? _now()).toInt();
     acc = (j['acc'] as num? ?? 0).toDouble();
   }
 
   void _fresh() {
     fromJson({});
-    final now = DateTime.now().millisecondsSinceEpoch;
-    energiT = now;
-    last = now;
+    energiT = _now();
+    last = _now();
     favorit = {'koi'};
     inv = {'pelet': 5, 'kondisioner': 3};
-    riwayat = [Riwayat(now, 'Bonus pendaftaran', 240)];
+    riwayat = [Riwayat(_now(), 'Bonus pendaftaran', 240)];
+  }
+
+  /// Kunci penyimpanan progres untuk akun yang sedang aktif.
+  String get _keyAkun => masuk && uid.isNotEmpty ? '$_keyPrefix$uid' : '${_keyPrefix}tamu';
+
+  void _simpanSesi() {
+    _prefs?.setString(_keySesi, jsonEncode({'introDone': introDone, 'akunJenis': akunJenis, 'akunEmail': akunEmail, 'uid': uid}));
+  }
+
+  bool _muatLokal(String key) {
+    final raw = _prefs?.getString(key);
+    if (raw == null) return false;
+    try {
+      fromJson(Map<String, dynamic>.from(jsonDecode(raw) as Map));
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<void> load() async {
     _prefs = await SharedPreferences.getInstance();
-    final raw = _prefs!.getString(_key);
-    if (raw == null) {
-      _fresh();
-    } else {
+    final sesi = _prefs!.getString(_keySesi);
+    if (sesi != null) {
       try {
-        fromJson(Map<String, dynamic>.from(jsonDecode(raw) as Map));
-      } catch (_) {
-        _fresh();
+        final m = Map<String, dynamic>.from(jsonDecode(sesi) as Map);
+        introDone = m['introDone'] == true;
+        akunJenis = (m['akunJenis'] ?? '') as String;
+        akunEmail = (m['akunEmail'] ?? '') as String;
+        uid = (m['uid'] ?? '') as String;
+      } catch (_) {}
+    } else {
+      // Pindahkan data versi lama (satu progres untuk semua) menjadi progres tamu.
+      final lama = _prefs!.getString(_keyV2Lama) ?? _prefs!.getString(_keyV1Lama);
+      if (lama != null) {
+        try {
+          final m = Map<String, dynamic>.from(jsonDecode(lama) as Map);
+          introDone = m['introDone'] == true || m['onboarded'] == true;
+          if (introDone) akunJenis = 'tamu';
+          _prefs!.setString('${_keyPrefix}tamu', lama);
+        } catch (_) {}
       }
+      _simpanSesi();
     }
+    if (akunJenis.isEmpty || !_muatLokal(_keyAkun)) _fresh();
     catchUp();
     _cekHarian();
     _timer?.cancel();
@@ -222,8 +284,13 @@ class AppState extends ChangeNotifier {
   }
 
   void save() {
-    last = DateTime.now().millisecondsSinceEpoch;
-    _prefs?.setString(_key, jsonEncode(toJson()));
+    last = _now();
+    _simpanSesi();
+    if (akunJenis.isNotEmpty) {
+      final data = toJson();
+      _prefs?.setString(_keyAkun, jsonEncode(data));
+      if (masuk && uid.isNotEmpty) cloudSimpan?.call(uid, data);
+    }
     notifyListeners();
   }
 
@@ -234,7 +301,6 @@ class AppState extends ChangeNotifier {
       final m = Map<String, dynamic>.from(jsonDecode(text) as Map);
       if (!m.containsKey('koin') || !m.containsKey('ikan')) return false;
       fromJson(m);
-      onboarded = true;
       catchUp();
       save();
       return true;
@@ -248,13 +314,71 @@ class AppState extends ChangeNotifier {
     save();
   }
 
+  // ---------------- akun ----------------
+  /// Ganti ke akun lain dan muat progres milik akun itu.
+  /// [cloud] adalah progres akun dari Firestore (null kalau belum ada / gagal dibaca).
+  /// Hasil: true kalau progres tamu dipindahkan ke akun baru ini.
+  bool gantiAkun(String jenis, {String id = '', String email = '', Map<String, dynamic>? cloud, String namaAwal = ''}) {
+    // Simpan dulu progres akun yang sedang aktif (kalau berpindah ke akun lain).
+    final keyBaru = (jenis == 'email' || jenis == 'google') && id.isNotEmpty ? '$_keyPrefix$id' : '${_keyPrefix}tamu';
+    if (akunJenis.isNotEmpty && keyBaru != _keyAkun) save();
+    final dariTamu = tamu;
+    final punyaTamu = dariTamu && (ikan.isNotEmpty || kenangan.isNotEmpty || koin != 240);
+    final dataTamu = punyaTamu ? toJson() : null;
+
+    akunJenis = jenis;
+    akunEmail = email;
+    uid = jenis == 'tamu' ? '' : id;
+    introDone = true;
+
+    var pindahTamu = false;
+    final lokalOk = _muatLokal(_keyAkun);
+    final lokalLast = lokalOk ? last : 0;
+    if (cloud != null) {
+      final cloudLast = (cloud['last'] as num? ?? 0).toInt();
+      // Pakai yang paling baru: data di perangkat ini atau data di cloud.
+      if (!lokalOk || cloudLast >= lokalLast) {
+        try {
+          fromJson(cloud);
+        } catch (_) {
+          if (!lokalOk) _fresh();
+        }
+      }
+    } else if (!lokalOk) {
+      if (dataTamu != null && jenis != 'tamu') {
+        // Akun baru tanpa progres: bawa progres tamu supaya tidak hilang.
+        fromJson(dataTamu);
+        pindahTamu = true;
+      } else {
+        _fresh();
+        if (namaAwal.isNotEmpty) nama = namaAwal;
+      }
+    }
+    catchUp();
+    _cekHarian();
+    save();
+    return pindahTamu;
+  }
+
+  void setAkun(String jenis, {String email = ''}) => gantiAkun(jenis, email: email);
+
+  /// Keluar dari akun: progres tetap tersimpan, layar kembali ke pilihan login.
+  void keluar() {
+    if (akunJenis.isNotEmpty) save();
+    akunJenis = '';
+    akunEmail = '';
+    uid = '';
+    _fresh();
+    _simpanSesi();
+    notifyListeners();
+  }
+
   // ---------------- waktu & simulasi ----------------
   int get detikPerJam => demo ? 60 : 3600;
-  Tank get tankNow => tanks[tank];
+  Rak get rakNow => rakList[rak];
 
-  /// Menjalankan simulasi per jam untuk waktu yang terlewat. Mengembalikan jumlah jam yang disimulasikan.
   int catchUp() {
-    final now = DateTime.now().millisecondsSinceEpoch;
+    final now = _now();
     if (last == 0) last = now;
     acc += (now - last) / 1000 / detikPerJam;
     final n = min(300, acc.floor());
@@ -276,32 +400,32 @@ class AppState extends ChangeNotifier {
   int get detikEnergi {
     if (energi >= 5) return 0;
     final per = (demo ? 120 : 1800);
-    final lewat = (DateTime.now().millisecondsSinceEpoch - energiT) ~/ 1000;
+    final lewat = (_now() - energiT) ~/ 1000;
     return max(0, per - lewat);
   }
 
+  bool _hangat(Ikan f) => alat.contains('pemanas') || f.wadah >= 4;
+
   void _simJam() {
-    if (ikan.isEmpty) return;
-    final t = tankNow;
-    final padat = ikan.length / t.muat;
     for (final f in ikan) {
+      final w = f.w;
       f.umur++;
       f.kenyang = max(0.0, f.kenyang - 4.5);
-      f.mood = (f.mood - 1.6 - (padat > 1 ? 3 : 0) + (dekor.isNotEmpty ? 0.8 : 0) + (tank == 4 ? 0.6 : 0)).clamp(0, 100).toDouble();
+      f.mood = (f.mood - 1.6 + (dekor.isNotEmpty ? 0.8 : 0) + w.mood).clamp(0, 100).toDouble();
       if (f.puasa > 0) {
         f.puasa--;
         if (f.puasa == 0 && f.sakit == 'kembung') f.sakit = null;
       }
       double dmg = 0;
       if (f.kenyang < 15) dmg += 2.5;
-      if (air < 25) dmg += 2;
+      if (f.air < 25) dmg += 2;
       if (f.sakit != null && f.sakit != 'lemas') dmg += f.sakit == 'stres' ? 0.8 : 1.6;
-      if (dmg == 0 && f.kenyang >= 30 && air >= 50) f.kesehatan = min(100.0, f.kesehatan + 1.5);
+      if (dmg == 0 && f.kenyang >= 30 && f.air >= 50) f.kesehatan = min(100.0, f.kesehatan + 1.5);
       f.kesehatan = max(0.0, f.kesehatan - dmg);
       if (f.sakit == null) {
-        if (air < 35 && _rnd.nextDouble() < 0.1) {
+        if (f.air < 35 && _rnd.nextDouble() < 0.1) {
           f.sakit = 'siripbusuk';
-        } else if (!alat.contains('pemanas') && air < 50 && _rnd.nextDouble() < 0.035) {
+        } else if (!_hangat(f) && f.air < 50 && _rnd.nextDouble() < 0.035) {
           f.sakit = 'whitespot';
         } else if (f.mood < 25 && _rnd.nextDouble() < 0.08) {
           f.sakit = 'stres';
@@ -310,36 +434,25 @@ class AppState extends ChangeNotifier {
         }
       }
       if (f.sakit == 'lemas' && f.kenyang > 40) f.sakit = null;
-    }
-    final jantan = ikan.where((f) => f.kelamin == 'jantan').toList();
-    if (jantan.length >= 2 && !alat.contains('sekat')) {
-      for (final f in jantan) {
-        f.kesehatan = max(0.0, f.kesehatan - 6);
-        if (f.sakit == null || f.sakit == 'stres') f.sakit = 'luka';
-        f.bertarung = true;
+      double kotor = 2.4 * w.kotor;
+      if (f.ketapangJam > 0) {
+        kotor *= 0.6;
+        f.ketapangJam--;
       }
+      f.air = max(0.0, f.air - kotor);
     }
-    double kotor = 2.4 * t.kotor * max(1.0, ikan.length * 0.7);
-    if (alat.contains('filter')) kotor *= 0.6;
-    if (ketapangJam > 0) {
-      kotor *= 0.6;
-      ketapangJam--;
-    }
-    air = max(0.0, air - kotor);
     for (final f in ikan.where((f) => f.kesehatan <= 0).toList()) {
       _mati(f);
     }
   }
 
   void _mati(Ikan f) {
-    final sebab = f.bertarung && f.sakit == 'luka'
-        ? 'luka parah karena bertarung dengan jantan lain'
-        : f.sakit != null
-            ? '${penyakitById(f.sakit!).nama.toLowerCase()} yang tidak diobati'
-            : f.kenyang < 15
-                ? 'terlalu lama kelaparan'
-                : 'air terlalu lama tidak dibersihkan';
-    kenangan.insert(0, Kenangan(f.nama, f.jenis, f.hari, sebab, DateTime.now().millisecondsSinceEpoch));
+    final sebab = f.sakit != null
+        ? '${penyakitById(f.sakit!).nama.toLowerCase()} yang tidak diobati'
+        : f.kenyang < 15
+            ? 'terlalu lama kelaparan'
+            : 'air terlalu lama tidak dibersihkan';
+    kenangan.insert(0, Kenangan(f.nama, f.jenis, f.hari, sebab, _now()));
     ikan.remove(f);
     pendingMati = '${f.nama} meninggal karena $sebab.';
   }
@@ -361,12 +474,12 @@ class AppState extends ChangeNotifier {
 
   bool get perluCheckIn {
     _cekHarian();
-    return onboarded && !loginKlaim;
+    return masuk && !loginKlaim;
   }
 
   int klaimLogin() {
     _cekHarian();
-    if (loginKlaim) return 0;
+    if (loginKlaim || !masuk) return 0;
     final b = bonusLogin[streak < 1 ? 0 : (streak > 7 ? 6 : streak - 1)];
     addKoin(b, 'Lampion harian hari ke-$streak');
     loginKlaim = true;
@@ -383,7 +496,7 @@ class AppState extends ChangeNotifier {
 
   void addKoin(int j, String ket) {
     koin += j;
-    riwayat.insert(0, Riwayat(DateTime.now().millisecondsSinceEpoch, ket, j));
+    riwayat.insert(0, Riwayat(_now(), ket, j));
     if (riwayat.length > 40) riwayat = riwayat.sublist(0, 40);
   }
 
@@ -396,7 +509,7 @@ class AppState extends ChangeNotifier {
     return (idx + 1, levels[idx].$2, next);
   }
 
-  // ---------------- aksi ----------------
+  // ---------------- rak & wadah ----------------
   Ikan? ikanById(int id) {
     for (final f in ikan) {
       if (f.id == id) return f;
@@ -404,14 +517,69 @@ class AppState extends ChangeNotifier {
     return null;
   }
 
+  Ikan? ikanDiSlot(int s) {
+    for (final f in ikan) {
+      if (f.slot == s) return f;
+    }
+    return null;
+  }
+
+  int? get slotKosong {
+    for (var s = 0; s < rakNow.slot; s++) {
+      if (ikanDiSlot(s) == null) return s;
+    }
+    return null;
+  }
+
+  bool get rakPenuh => slotKosong == null;
+
+  /// Pindahkan ikan ke slot lain; kalau slot terisi, kedua ikan bertukar tempat.
+  void pindah(int id, int keSlot) {
+    final f = ikanById(id);
+    if (f == null || keSlot < 0 || keSlot >= rakNow.slot || f.slot == keSlot) return;
+    final lain = ikanDiSlot(keSlot);
+    if (lain != null) lain.slot = f.slot;
+    f.slot = keSlot;
+    save();
+  }
+
+  String? upgradeRak() {
+    if (rak >= rakList.length - 1) return null;
+    final n = rakList[rak + 1];
+    if (koin < n.harga) return null;
+    addKoin(-n.harga, 'Upgrade ${n.nama}');
+    rak++;
+    save();
+    return '${n.nama} terpasang! Sekarang muat ${n.slot} wadah';
+  }
+
+  String? upgradeWadah(Ikan f) {
+    if (f.wadah >= wadahList.length - 1) return null;
+    final n = wadahList[f.wadah + 1];
+    if (koin < n.harga) return null;
+    addKoin(-n.harga, 'Wadah ${n.nama} untuk ${f.nama}');
+    f.wadah++;
+    f.air = min(100.0, f.air + 30);
+    f.mood = min(100.0, f.mood + 15);
+    xp += 8;
+    save();
+    return '${f.nama} pindah ke ${n.nama}!';
+  }
+
+  /// Mengeluarkan ikan dari rak. Dicatat di kenangan.
+  void buang(Ikan f) {
+    kenangan.insert(0, Kenangan(f.nama, f.jenis, f.hari, 'diberikan ke penghobi lain', _now()));
+    ikan.remove(f);
+    save();
+  }
+
+  // ---------------- aksi rawat ----------------
   int hargaAdopsi(Jenis j) => gratis ? 0 : j.harga;
-  bool get akuariumPenuh => ikan.length >= tankNow.muat;
-  bool perluSekat(Jenis j) => j.jantan && ikan.any((f) => f.kelamin == 'jantan') && !alat.contains('sekat');
 
   Ikan adopsi(Jenis j, String namaIkan) {
     final h = hargaAdopsi(j);
     if (h > 0) addKoin(-h, 'Pelihara ${j.nama}');
-    final f = Ikan(id: nid++, nama: namaIkan.trim().isEmpty ? 'Mochi' : namaIkan.trim(), jenis: j.id, kelamin: j.kelamin);
+    final f = Ikan(id: nid++, nama: namaIkan.trim().isEmpty ? 'Mochi' : namaIkan.trim(), jenis: j.id, kelamin: j.kelamin, slot: slotKosong ?? ikan.length);
     ikan.add(f);
     gratis = false;
     koleksi.add(j.id);
@@ -432,7 +600,7 @@ class AppState extends ChangeNotifier {
     inv[itemId] = (inv[itemId] ?? 0) - 1;
     String msg;
     if (f.kenyang > 85) {
-      air = max(0.0, air - 8);
+      f.air = max(0.0, f.air - 8);
       f.kembungHit++;
       if (f.kembungHit >= 2) {
         f.sakit = 'kembung';
@@ -451,7 +619,7 @@ class AppState extends ChangeNotifier {
     f.mood = min(100.0, f.mood + it.mood + 3);
     f.tumbuh += it.tumbuh;
     if (f.sakit == 'lemas' && f.kenyang > 40) f.sakit = null;
-    air = max(0.0, air - 2);
+    f.air = max(0.0, f.air - 2);
     _cekHarian();
     mMakan++;
     _catatRawat();
@@ -460,18 +628,16 @@ class AppState extends ChangeNotifier {
     return msg;
   }
 
-  String? gantiAir() {
+  String? gantiAir(Ikan f) {
     if ((inv['kondisioner'] ?? 0) <= 0) return null;
-    String msg = 'Air akuarium lebih jernih';
-    if (lastAir > 0 && (DateTime.now().millisecondsSinceEpoch - lastAir) / 1000 / detikPerJam < 6) {
-      msg = 'Terlalu sering ganti air, cupang stres';
-      for (final f in ikan) {
-        f.mood = max(0.0, f.mood - 12);
-      }
+    String msg = 'Air wadah ${f.nama} lebih jernih';
+    if (f.lastAir > 0 && (_now() - f.lastAir) / 1000 / detikPerJam < 6) {
+      msg = 'Terlalu sering ganti air, ${f.nama} stres';
+      f.mood = max(0.0, f.mood - 12);
     }
     inv['kondisioner'] = (inv['kondisioner'] ?? 0) - 1;
-    air = min(100.0, air + 45);
-    lastAir = DateTime.now().millisecondsSinceEpoch;
+    f.air = min(100.0, f.air + 45);
+    f.lastAir = _now();
     _cekHarian();
     mGanti++;
     _catatRawat();
@@ -484,18 +650,18 @@ class AppState extends ChangeNotifier {
     inv[k] = (inv[k] ?? 0) - 1;
     final cocok = f.sakit != null && penyakitById(f.sakit!).obat == k;
     String msg;
-    if (cocok && (f.sakit == 'siripbusuk' || f.sakit == 'whitespot') && air < 60) {
+    if (cocok && (f.sakit == 'siripbusuk' || f.sakit == 'whitespot') && f.air < 60) {
       msg = 'Obat kurang bekerja di air kotor. Ganti air dulu';
     } else if (cocok) {
       msg = '${f.nama} sembuh dari ${penyakitById(f.sakit!).nama.toLowerCase()}!';
       f.sakit = null;
-      f.bertarung = false;
       f.kesehatan = min(100.0, f.kesehatan + 18);
       xp += 15;
       _catatRawat();
     } else if (k == 'ketapang') {
-      ketapangJam = 24;
+      f.ketapangJam = 24;
       f.mood = min(100.0, f.mood + 8);
+      if (f.sakit == 'stres') f.sakit = null;
       msg = 'Daun ketapang dimasukkan, air lebih awet';
     } else {
       msg = 'Obat tidak berpengaruh. Cek penyakitnya di Panduan';
@@ -505,14 +671,13 @@ class AppState extends ChangeNotifier {
   }
 
   String cermin(Ikan f) {
-    final now = DateTime.now().millisecondsSinceEpoch;
     String msg;
-    if (f.capek > 0 && (now - f.capek) / 1000 / detikPerJam < 4) {
+    if (f.capek > 0 && (_now() - f.capek) / 1000 / detikPerJam < 4) {
       f.mood = max(0.0, f.mood - 4);
       msg = '${f.nama} capek, nanti lagi ya';
     } else {
       f.mood = min(100.0, f.mood + 15);
-      f.capek = now;
+      f.capek = _now();
       msg = '${f.nama} mengembangkan sirip!';
     }
     save();
@@ -532,11 +697,6 @@ class AppState extends ChangeNotifier {
     addKoin(-it.harga, 'Beli ${it.nama}');
     if (it.alat) {
       alat.add(it.id);
-      if (it.id == 'sekat') {
-        for (final f in ikan) {
-          f.bertarung = false;
-        }
-      }
     } else if (it.dekor) {
       dekor.add(it.id);
       for (final f in ikan) {
@@ -549,17 +709,6 @@ class AppState extends ChangeNotifier {
     return '${it.nama} dibeli';
   }
 
-  String? upgradeTank() {
-    if (tank >= tanks.length - 1) return null;
-    final n = tanks[tank + 1];
-    if (koin < n.harga) return null;
-    addKoin(-n.harga, 'Upgrade ${n.nama}');
-    tank++;
-    air = min(100.0, air + 20);
-    save();
-    return 'Akuarium di-upgrade ke ${n.nama}!';
-  }
-
   void toggleFavorit(String id) {
     favorit.contains(id) ? favorit.remove(id) : favorit.add(id);
     save();
@@ -568,13 +717,12 @@ class AppState extends ChangeNotifier {
   bool pakaiEnergi() {
     catchUp();
     if (energi <= 0) return false;
-    if (energi == 5) energiT = DateTime.now().millisecondsSinceEpoch;
+    if (energi == 5) energiT = _now();
     energi--;
     save();
     return true;
   }
 
-  /// Mengembalikan koin yang didapat.
   int selesaiMain(String gameId, bool menang, int skor) {
     _cekHarian();
     mMain++;

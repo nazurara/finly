@@ -1,46 +1,80 @@
 <!DOCTYPE html>
-<html>
+<html lang="id">
 <head>
-  <!--
-    If you are serving your web app in a path other than the root, change the
-    href value below to reflect the base path you are serving from.
-
-    The path provided below has to start and end with a slash "/" in order for
-    it to work correctly.
-
-    For more details:
-    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
-
-    This is a placeholder for base href that will be replaced by the value of
-    the `--base-href` argument provided to `flutter build`.
-  -->
+  <!-- $FLUTTER_BASE_HREF diganti otomatis saat `flutter build web --base-href /finly/` -->
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="Finly — kenal & rawat cupangmu. Pilih cupang dari lapak pasar malam, rawat setiap hari, dan main mini game.">
+  <meta name="theme-color" content="#5E0F13">
 
-  <!-- iOS meta tags & icons -->
+  <!-- Pratinjau link (WhatsApp, Telegram, Facebook, X). URL gambar harus lengkap. -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Finly">
+  <meta property="og:title" content="Finly — Kenal & rawat cupangmu">
+  <meta property="og:description" content="Pilih cupang dari lapak pasar malam, rawat setiap hari, dan main mini game. Gratis dimainkan di browser.">
+  <meta property="og:url" content="https://nazurara.github.io/finly/">
+  <meta property="og:image" content="https://nazurara.github.io/finly/og-image.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Logo Finly: cupang merah di atas tulisan Finly">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://nazurara.github.io/finly/og-image.jpg">
+
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="finly">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Finly">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
-
-  <!-- Favicon -->
-  <link rel="icon" type="image/png" href="favicon.png"/>
-
-  <title>finly</title>
+  <link rel="icon" type="image/png" href="favicon.png">
   <link rel="manifest" href="manifest.json">
+  <title>Finly — Kenal &amp; rawat cupangmu</title>
+
+  <style>
+    html, body { margin: 0; height: 100%; background: #360709; }
+    /* Layar muat sebelum Flutter siap: sama dengan awal animasi pembuka di aplikasi. */
+    #finly-loader {
+      position: fixed; inset: 0; z-index: 9999;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px;
+      background: radial-gradient(90% 60% at 50% 38%, #A3262A 0%, #6E1216 52%, #360709 100%);
+      overflow: hidden; transition: opacity .5s ease;
+    }
+    #finly-loader.hide { opacity: 0; pointer-events: none; }
+    #finly-loader img {
+      width: min(68vw, 360px); height: auto;
+      filter: drop-shadow(0 14px 30px rgba(20, 0, 0, .55));
+      animation: fl-pop 1.1s cubic-bezier(.2, 1.4, .4, 1) both, fl-float 3.2s ease-in-out 1.1s infinite;
+    }
+    #finly-loader .bar { width: min(56vw, 240px); height: 6px; border-radius: 9px; background: rgba(0,0,0,.35); overflow: hidden; }
+    #finly-loader .bar i { display: block; height: 100%; width: 40%; border-radius: 9px; background: linear-gradient(90deg, #FFD27A, #F2A23A); animation: fl-bar 1.2s ease-in-out infinite; }
+    #finly-loader .bub { position: absolute; bottom: -30px; border-radius: 50%; border: 1.5px solid rgba(255, 240, 210, .7); animation: fl-rise linear infinite; }
+    @keyframes fl-pop { from { transform: scale(.6) translateY(20px); opacity: 0; } to { transform: none; opacity: 1; } }
+    @keyframes fl-float { 50% { transform: translateY(-8px); } }
+    @keyframes fl-bar { 0% { transform: translateX(-110%); } 100% { transform: translateX(260%); } }
+    @keyframes fl-rise { from { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } to { transform: translateY(-110vh); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { #finly-loader * { animation: none !important; } }
+  </style>
 </head>
 <body>
-  <!--
-    You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
-
-    For more details:
-    * https://docs.flutter.dev/platform-integration/web/initialization
-  -->
+  <div id="finly-loader" role="progressbar" aria-label="Memuat Finly">
+    <img src="logo-loader.webp" alt="Finly">
+    <div class="bar"><i></i></div>
+    <span class="bub" style="left:12%;width:14px;height:14px;animation-duration:7s"></span>
+    <span class="bub" style="left:28%;width:8px;height:8px;animation-duration:5.5s;animation-delay:-2s"></span>
+    <span class="bub" style="left:64%;width:18px;height:18px;animation-duration:8s;animation-delay:-4s"></span>
+    <span class="bub" style="left:82%;width:10px;height:10px;animation-duration:6s;animation-delay:-1s"></span>
+  </div>
+  <script>
+    // Sembunyikan layar muat begitu Flutter selesai menggambar layar pertama.
+    window.addEventListener('flutter-first-frame', function () {
+      var l = document.getElementById('finly-loader');
+      if (!l) return;
+      l.classList.add('hide');
+      setTimeout(function () { l.remove(); }, 600);
+    });
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

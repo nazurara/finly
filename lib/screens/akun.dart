@@ -10,6 +10,9 @@ import '../data.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../auth.dart';
+import '../nav.dart';
+import 'login.dart';
 import 'main_hub.dart' show MisiScreen;
 
 Future<void> exportProgres(BuildContext context) async {
@@ -188,8 +191,8 @@ class AkunScreen extends StatelessWidget {
                 ]),
               ),
             );
-        return ListView(padding: const EdgeInsets.only(bottom: 24), children: [
-          const ScreenHeader('Akun', coin: false),
+        final wide = MediaQuery.sizeOf(context).width >= 900;
+        final kiri = <Widget>[
           Padding(
             padding: const EdgeInsets.fromLTRB(18, 14, 18, 0),
             child: Pressable(
@@ -217,6 +220,7 @@ class AkunScreen extends StatelessWidget {
                       Text(app.nama, style: display(22, shadow: false)),
                       const SizedBox(height: 3),
                       Text('Level $lv · $judul', style: body(13, w: FontWeight.w700, color: C.gold)),
+                      Text(app.masuk ? (app.akunEmail.isEmpty ? 'Akun ${app.akunJenis}' : app.akunEmail) : 'Mode tamu', style: body(12, color: C.mute)),
                       const SizedBox(height: 7),
                       Bar(prog, C.gold, height: 6),
                       const SizedBox(height: 5),
@@ -247,6 +251,41 @@ class AkunScreen extends StatelessWidget {
                 ListRow(icon: 'coin', title: 'Riwayat koin', sub: 'Hadiah dan pembelian', trailing: const Chevron(), onTap: () => _riwayat(context)),
                 ListRow(icon: 'bell', tone: Tone.cream, title: 'Pengingat perawatan', sub: app.pengingat ? 'Aktif · setiap hari ${app.jamIngat}' : 'Nonaktif', trailing: Toggle(app.pengingat), onTap: () => _pengingat(context)),
               ]),
+            ]),
+          ),
+        ];
+        final kanan = <Widget>[
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const SectionTitle('Akun', padding: EdgeInsets.fromLTRB(0, 18, 0, 10)),
+              RowGroup([
+                if (app.masuk)
+                  const ListRow(icon: 'cloud', tone: Tone.leaf, title: 'Progres tersimpan di akun', sub: 'Masuk di perangkat lain, cupangmu ikut'),
+                if (app.masuk)
+                  ListRow(
+                    icon: 'logout',
+                    tone: Tone.coral,
+                    title: 'Keluar',
+                    sub: app.akunEmail.isEmpty ? 'Masuk lewat ${app.akunJenis}' : app.akunEmail,
+                    trailing: const Chevron(),
+                    onTap: () async {
+                      final ok = await confirmDialog(context, title: 'Keluar dari akun?', message: 'Progres tetap tersimpan di perangkat ini.', ok: 'Keluar');
+                      if (ok == true) {
+                        await Auth.keluar();
+                        navKey.currentState?.pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const LoginScreen()), (_) => false);
+                      }
+                    },
+                  )
+                else
+                  ListRow(
+                    icon: 'user',
+                    title: 'Masuk atau daftar',
+                    sub: 'Mode tamu: progres hanya ada di perangkat ini',
+                    trailing: const Chevron(),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginScreen(dariGerbang: true))),
+                  ),
+              ]),
               const SectionTitle('Pengaturan', padding: EdgeInsets.fromLTRB(0, 18, 0, 10)),
               RowGroup([
                 ListRow(icon: 'sound', tone: Tone.cream, title: 'Getar & efek', trailing: Toggle(app.suara), onTap: () {
@@ -272,16 +311,27 @@ class AkunScreen extends StatelessWidget {
               ]),
               const SectionTitle('Segera hadir', padding: EdgeInsets.fromLTRB(0, 18, 0, 10)),
               const RowGroup([
-                ListRow(icon: 'cloud', tone: Tone.cream, title: 'Masuk dengan Google', sub: 'Sinkron progres ke cloud', trailing: SoonTag(), dim: true),
                 ListRow(icon: 'trophy', tone: Tone.cream, title: 'Papan peringkat', sub: 'Bandingkan skor dengan teman', trailing: SoonTag(), dim: true),
                 ListRow(icon: 'bell', tone: Tone.cream, title: 'Notifikasi HP', sub: 'Pengingat makan walau aplikasi tertutup', trailing: SoonTag(), dim: true),
               ]),
               Padding(
                 padding: const EdgeInsets.only(top: 18),
-                child: Text('Finly v1.0 · Kenal & rawat cupangmu', textAlign: TextAlign.center, style: body(12.5, color: C.mute)),
+                child: Text('Finly v2.0 · Kenal & rawat cupangmu', textAlign: TextAlign.center, style: body(12.5, color: C.mute)),
               ),
             ]),
           ),
+        ];
+        return ListView(padding: const EdgeInsets.only(bottom: 24), children: [
+          const ScreenHeader('Akun', coin: false),
+          if (wide)
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(child: FadeSlideIn(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: kiri))),
+              Expanded(child: FadeSlideIn(delay: 120, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: kanan))),
+            ])
+          else ...[
+            ...kiri,
+            ...kanan,
+          ],
         ]);
       },
     );

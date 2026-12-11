@@ -116,7 +116,7 @@ const penyakitList = <Penyakit>[
   Penyakit('whitespot', 'White spot', 'obat_ws', 'Parasit yang berkembang saat suhu turun atau air kotor.', 'Bintik putih kecil seperti garam di badan.', 'Ganti sebagian air, beri obat white spot, dan pasang pemanas.'),
   Penyakit('kembung', 'Kembung', null, 'Diberi makan saat masih kenyang.', 'Perut membesar dan berenang miring.', 'Puasakan sekitar 1 hari, lalu beri makan sedikit-sedikit.'),
   Penyakit('stres', 'Stres', 'ketapang', 'Akuarium sempit, bosan, atau melihat jantan lain.', 'Warna pudar dan sering bersembunyi.', 'Tambah dekorasi, ajak bermain, dan beri daun ketapang.'),
-  Penyakit('luka', 'Luka', 'obat_luka', 'Bertarung dengan jantan lain.', 'Sirip sobek dan sisik hilang.', 'Pisahkan dengan sekat, lalu beri obat luka.'),
+  Penyakit('luka', 'Luka', 'obat_luka', 'Tergores dekorasi tajam atau bertarung.', 'Sirip sobek dan sisik hilang.', 'Singkirkan benda tajam, lalu beri obat luka.'),
   Penyakit('lemas', 'Lemas', null, 'Terlalu lama tidak diberi makan.', 'Diam di dasar dan warnanya pudar.', 'Beri makan sekarang dan jaga jadwal makan.'),
 ];
 Penyakit penyakitById(String id) => penyakitList.firstWhere((p) => p.id == id);
@@ -145,27 +145,42 @@ const itemList = <Item>[
   Item('obat_ws', 'Obat white spot', 'sembuhkan white spot', 75, Kat.perawatan, 'obat'),
   Item('obat_luka', 'Obat luka', 'sembuhkan luka', 55, Kat.perawatan, 'obat'),
   Item('ketapang', 'Daun ketapang', 'redakan stres', 30, Kat.perawatan, 'ketapang'),
-  Item('filter', 'Filter air', 'air awet bersih', 250, Kat.peralatan, 'filter'),
-  Item('pemanas', 'Pemanas', 'cegah white spot', 200, Kat.peralatan, 'pemanas'),
-  Item('sekat', 'Sekat', 'pisahkan jantan', 150, Kat.peralatan, 'sekat'),
+  Item('pemanas', 'Pemanas', 'cegah white spot di semua wadah', 200, Kat.peralatan, 'pemanas'),
   Item('tanaman', 'Tanaman air', '+ mood, tempat sembunyi', 80, Kat.dekor, 'tanaman'),
   Item('gua', 'Gua batu', '+ mood, tempat teduh', 120, Kat.dekor, 'gua'),
 ];
 Item itemById(String id) => itemList.firstWhere((i) => i.id == id);
 
-class Tank {
+/// Wadah tempat satu ekor cupang tinggal. Bisa di-upgrade per ikan.
+class Wadah {
   final String nama, liter, ket;
-  final int muat, harga;
-  final double kotor;
-  const Tank(this.nama, this.liter, this.muat, this.kotor, this.harga, this.ket);
+  final int harga;
+  final double kotor, mood;
+  final bool kaca, mesin;
+  const Wadah(this.nama, this.liter, this.harga, this.kotor, this.ket, {this.mood = 0, this.kaca = false, this.mesin = false});
 }
 
-const tanks = <Tank>[
-  Tank('Toples', '5 L', 1, 1.6, 0, 'Bawaan di awal'),
-  Tank('Akuarium kecil', '20 L', 2, 1.2, 400, 'Air kotor lebih lambat'),
-  Tank('Akuarium sedang', '40 L', 4, 1.0, 900, 'Muat 4 cupang'),
-  Tank('Akuarium besar', '60 L', 6, 0.8, 1800, 'Bisa pasang sekat ganda'),
-  Tank('Aquascape', '90 L', 8, 0.6, 3500, 'Bonus mood permanen'),
+const wadahList = <Wadah>[
+  Wadah('Toples kecil', '1 L', 0, 1.7, 'Wadah awal, air cepat kotor'),
+  Wadah('Toples besar', '3 L', 150, 1.35, 'Air lebih awet'),
+  Wadah('Akuarium mini', '10 L', 400, 1.0, 'Kaca bening, cupang lebih leluasa', mood: .3, kaca: true),
+  Wadah('Akuarium + filter', '20 L', 900, .65, 'Filter menyaring kotoran', mood: .6, kaca: true, mesin: true),
+  Wadah('Aquascape bermesin', '40 L', 1800, .4, 'Filter, lampu & pemanas bawaan', mood: 1, kaca: true, mesin: true),
+];
+
+/// Perabot tempat wadah ditaruh. Menentukan jumlah slot.
+class Rak {
+  final String nama, ket;
+  final int harga, kolom, baris;
+  const Rak(this.nama, this.harga, this.kolom, this.baris, this.ket);
+  int get slot => kolom * baris;
+}
+
+const rakList = <Rak>[
+  Rak('Meja kayu', 0, 2, 1, 'Muat 2 wadah'),
+  Rak('Rak 2 tingkat', 350, 2, 2, 'Muat 4 wadah'),
+  Rak('Rak 3 tingkat', 900, 3, 2, 'Muat 6 wadah'),
+  Rak('Rak besar', 2000, 3, 3, 'Muat 9 wadah'),
 ];
 
 class GameInfo {
@@ -214,9 +229,10 @@ class Panduan {
 }
 
 const panduanList = [
+  Panduan('lepas', 'leaf', 'Jangan lepas ke alam', 'Cupang peliharaan jangan dibuang ke sungai atau selokan. Ia bisa mati atau mengganggu ikan asli. Kalau tidak sanggup merawat, berikan ke teman atau komunitas penghobi.'),
   Panduan('akuarium', 'tank', 'Akuarium', 'Siapkan minimal 20 L untuk satu cupang, beri tutup karena cupang bisa melompat, dan letakkan jauh dari sinar matahari langsung.'),
   Panduan('air', 'thermo', 'Air & suhu', 'Suhu ideal 25–28 °C dengan pH mendekati netral. Endapkan air keran semalam atau pakai kondisioner. Ganti 25–30% air tiap 2–3 hari, jangan dikuras habis.'),
   Panduan('pakan', 'bowl', 'Pakan', 'Beri makan 1–2 kali sehari, sebanyak yang habis dalam 2 menit. Selingi pelet dengan cacing sutera, jentik, atau artemia. Sisa pakan bikin air cepat kotor.'),
-  Panduan('jantan', 'heart', 'Jantan & betina', 'Jantan pasti bertarung kalau disatukan, jadi pisahkan atau pakai sekat. Betina juga bisa agresif. Jantan dan betina hanya disatukan sebentar saat dikawinkan.'),
+  Panduan('jantan', 'heart', 'Jantan & betina', 'Jantan pasti bertarung kalau disatukan, jadi setiap jantan butuh wadah sendiri. Itu sebabnya penjual cupang memajang ikannya di toples terpisah. Betina juga bisa agresif.'),
   Panduan('tanda', 'warn', 'Tanda cupang sakit', 'Sirip robek atau menghitam, bintik putih, perut membesar, warna pudar, malas bergerak, atau terus diam di dasar.'),
 ];

@@ -50,4 +50,7 @@ ThemeData finlyTheme() => ThemeData(
       colorScheme: ColorScheme.fromSeed(seedColor: C.red, brightness: Brightness.dark, primary: C.gold, surface: C.bgMid),
       splashFactory: InkSparkle.splashFactory,
       snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
+      pageTransitionsTheme: PageTransitionsTheme(builders: {
+        for (final p in TargetPlatform.values) p: const ZoomPageTransitionsBuilder(),
+      }),
     );

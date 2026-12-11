@@ -21,6 +21,25 @@ Device deviceOf(BuildContext context) {
 /// Lebar maksimal isi halaman supaya nyaman dibaca di tablet dan laptop.
 const double kContentMax = 760;
 
+/// Lebar maksimal halaman utama di laptop (dipakai tata letak dua kolom).
+const double kWideMax = 1180;
+
+/// Muncul dengan halus (geser ke atas + memudar) saat pertama tampil.
+class FadeSlideIn extends StatelessWidget {
+  final Widget child;
+  final int delay;
+  final double dy;
+  const FadeSlideIn({super.key, required this.child, this.delay = 0, this.dy = 18});
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: Duration(milliseconds: 520 + delay),
+        curve: Interval(delay / (520 + delay), 1, curve: Curves.easeOutCubic),
+        builder: (_, v, c) => Opacity(opacity: v, child: Transform.translate(offset: Offset(0, (1 - v) * dy), child: c)),
+        child: child,
+      );
+}
+
 /// Menaruh isi di tengah dengan lebar maksimal.
 class Bound extends StatelessWidget {
   final Widget child;
@@ -493,7 +512,12 @@ class CoinChip extends StatelessWidget {
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             const GoldCoin(),
             const SizedBox(width: 7),
-            Text(fmt(app.koin), style: body(15, w: FontWeight.w800, color: C.goldLight)),
+            TweenAnimationBuilder<double>(
+              tween: Tween(end: app.koin.toDouble()),
+              duration: const Duration(milliseconds: 700),
+              curve: Curves.easeOutCubic,
+              builder: (_, v, __) => Text(fmt(v), style: body(15, w: FontWeight.w800, color: C.goldLight)),
+            ),
           ]),
         ),
       );
@@ -657,7 +681,7 @@ class LanternRail extends StatelessWidget {
         right: false,
         child: Column(children: [
           const SizedBox(height: 22),
-          Text('finly', style: display(30, color: C.gold).copyWith(shadows: const [Shadow(color: Color(0xFF7A1414), offset: Offset(0, 3))])),
+          Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: Image.asset('assets/img/logo.webp', width: 96)),
           const SizedBox(height: 28),
           for (var k = 0; k < LanternNav.items.length; k++)
             Padding(
